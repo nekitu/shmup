@@ -1,14 +1,14 @@
 {
-    "frameWidth": 16,
-    "frameHeight": 8,
+    "frameWidth": 64,
+    "frameHeight": 64,
     "animations":
     {
         "default":
         {
             "start": 0,
-            "frames": 2,
+            "frames": 4,
             "type": "normal",
-            "fps": 4,
+            "fps": 24,
             "repeat": 0
         }
     }
