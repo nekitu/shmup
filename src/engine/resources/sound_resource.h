@@ -13,12 +13,4 @@ struct SoundResource : Resource
 	bool load(Json::Value& json) override;
 };
 
-struct MusicResource : Resource
-{
-	Mix_Music* music = nullptr;
-
-	~MusicResource();
-	bool load(Json::Value& json) override;
-};
-
 }
