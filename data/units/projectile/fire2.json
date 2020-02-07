@@ -2,7 +2,7 @@
     "name": "Fire",
     "type": "PlayerProjectile",
     "deleteOnOutOfScreen": true,
-    "script": "scripts/projectile.lua",
+    "script": "scripts/projectile2.lua",
     "spriteInstances":
     [
         {

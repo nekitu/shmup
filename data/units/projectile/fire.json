@@ -2,12 +2,13 @@
     "name": "Fire",
     "type": "PlayerProjectile",
     "deleteOnOutOfScreen": true,
-    "script": "scripts/projectile.lua",
+    "script": "scripts/projectile1.lua",
+    "rootSpriteInstance": "body",
     "spriteInstances":
     [
         {
             "name": "body",
-            "scale": 0.4,
+            "scale": 1,
             "sprite": "sprites/fire"
         }
     ]

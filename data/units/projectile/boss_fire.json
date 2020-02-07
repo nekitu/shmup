@@ -1,0 +1,14 @@
+{
+    "name": "Fire",
+    "type": "EnemyProjectile",
+    "deleteOnOutOfScreen": true,
+    "script": "scripts/projectile2.lua",
+    "spriteInstances":
+    [
+        {
+            "name": "body",
+            "scale": 1,
+            "sprite": "sprites/fire2"
+        }
+    ]
+}
