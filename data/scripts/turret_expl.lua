@@ -1,15 +1,19 @@
-local M = {}
+local C = {}
 
-local function onUpdate(unit)
-  if unit.age > 10 then
-    unit.deleteMeNow = true
+function C:init(unit)
+  self.unit = unit
+end
+
+function C:onUpdate()
+  if self.unit.age > 10 then
+    self.unit.deleteMeNow = true
   end
 end
 
-local function onCollide(unitInst1, unitInst2)
+return function(unit)
+  local o = {}
+  setmetatable(o, C)
+  C.__index = C
+  o:init(unit)
+  return o
 end
-
-M.onCollide = onCollide
-M.onUpdate = onUpdate
-
-return M
