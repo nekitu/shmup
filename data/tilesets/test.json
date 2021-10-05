@@ -1,12 +1,4 @@
 { "columns":8,
- "editorsettings":
-    {
-     "export":
-        {
-         "format":"",
-         "target":"."
-        }
-    },
  "image":"galletcity_tiles.png",
  "imageheight":168,
  "imagewidth":64,
@@ -16,114 +8,7 @@
  "tilecount":168,
  "tiledversion":"2020.10.30",
  "tileheight":8,
- "tiles":[
-        {
-         "animation":[
-                {
-                 "duration":100,
-                 "tileid":1
-                }, 
-                {
-                 "duration":100,
-                 "tileid":2
-                }],
-         "id":1
-        }, 
-        {
-         "animation":[
-                {
-                 "duration":100,
-                 "tileid":1
-                }, 
-                {
-                 "duration":100,
-                 "tileid":16
-                }],
-         "id":24
-        }, 
-        {
-         "id":34,
-         "probability":222,
-         "properties":[
-                {
-                 "name":"dfgsdfg",
-                 "type":"float",
-                 "value":0
-                }, 
-                {
-                 "name":"dsdafsdf",
-                 "type":"float",
-                 "value":121
-                }],
-         "type":"Enemy"
-        }, 
-        {
-         "animation":[
-                {
-                 "duration":100,
-                 "tileid":49
-                }, 
-                {
-                 "duration":100,
-                 "tileid":57
-                }],
-         "id":49
-        }, 
-        {
-         "animation":[
-                {
-                 "duration":1000,
-                 "tileid":70
-                }, 
-                {
-                 "duration":1000,
-                 "tileid":78
-                }],
-         "id":70
-        }],
  "tilewidth":8,
  "type":"tileset",
- "version":1.4,
- "wangsets":[
-        {
-         "colors":[
-                {
-                 "color":"#ff0000",
-                 "name":"New Terrain",
-                 "probability":1,
-                 "tile":22
-                }],
-         "name":"Converted Terrains",
-         "tile":-1,
-         "type":"corner",
-         "wangtiles":[
-                {
-                 "dflip":false,
-                 "hflip":false,
-                 "tileid":105,
-                 "vflip":false,
-                 "wangid":[0, 1, 0, 1, 0, 1, 0, 1]
-                }, 
-                {
-                 "dflip":false,
-                 "hflip":false,
-                 "tileid":106,
-                 "vflip":false,
-                 "wangid":[0, 1, 0, 1, 0, 1, 0, 1]
-                }, 
-                {
-                 "dflip":false,
-                 "hflip":false,
-                 "tileid":113,
-                 "vflip":false,
-                 "wangid":[0, 1, 0, 1, 0, 1, 0, 1]
-                }, 
-                {
-                 "dflip":false,
-                 "hflip":false,
-                 "tileid":114,
-                 "vflip":false,
-                 "wangid":[0, 1, 0, 1, 0, 1, 0, 1]
-                }]
-        }]
+ "version":"1.4"
 }
