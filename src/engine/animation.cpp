@@ -389,9 +389,35 @@ f32 Animation::animateTrack(AnimationTrack* track, f32 atTime, struct Sprite* sp
 	if (key1 && key2)
 	{
 		// key1->time ----- atTime ----------------key2->time
-		f32 t = (atTime - key1->time) / (key2->time - key1->time);
+		f32 segmentTime = key2->time - key1->time;
+
+		if (segmentTime == 0.0f)
+			return key1->value;
+
+		f32 t = (atTime - key1->time) / segmentTime;
+		t = Easing::easeValue(key1->easeType, t, 0.0f, 1.0f, 1.0f);
+
+		bool isForward = key2 > key1;
+		f32 slope = (key2->value - key1->value) / segmentTime;
+		f32 tangent1 = isForward ? key1->tangentB : key1->tangentA;
+		f32 tangent2 = isForward ? key2->tangentA : key2->tangentB;
+
+		if (key1->type == AnimationKey::Type::Linear)
+			tangent1 = slope;
+
+		if (key2->type == AnimationKey::Type::Linear)
+			tangent2 = slope;
+
+		// cubic hermite spline
+		f32 t2 = t * t;
+		f32 t3 = t2 * t;
+		f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+		f32 h10 = t3 - 2.0f * t2 + t;
+		f32 h01 = -2.0f * t3 + 3.0f * t2;
+		f32 h11 = t3 - t2;
+
 		tstate.previousKeyIndex = key1Index;
-		return Easing::easeValue(key1->easeType, t, key1->value, key2->value - key1->value, 1.0f);
+		return h00 * key1->value + h10 * segmentTime * tangent1 + h01 * key2->value + h11 * segmentTime * tangent2;
 	}
 
 	return 0.0f;

@@ -1,0 +1,38 @@
+{
+  "name": "AnimExample",
+  "type": "Item",
+  "speed": 0.0,
+  "autoDeleteType": "None",
+  "collide": false,
+  "root": "body",
+  "script": "scripts/anim_example",
+  "animations":
+  {
+    "curve":
+    {
+      "orb": "anims/anim_example"
+    }
+  },
+  "sprites":
+  [
+    {
+      "name": "body",
+      "sprite": "sprites/circle",
+      "position": "0 0",
+      "scale": "0.75 0.75",
+      "color": "0 0.5 0.2 1",
+      "health": 100,
+      "collide": false
+    },
+    {
+      "name": "orb",
+      "parent": "body",
+      "sprite": "sprites/wing",
+      "position": "0 0",
+      "scale": "1 1",
+      "color": "1 0.4 0 1",
+      "health": 0,
+      "collide": false
+    }
+  ]
+}

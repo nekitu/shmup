@@ -6,6 +6,7 @@
   "axislefty": ["axislefty[0]"],
   "debug": ["f9"],
   "spawn_octopus": ["f8"],
+  "spawn_anim_example": ["f10"],
   "player1_moveLeft": ["left", "buttondpadleft", "axisleftx[0]", "axisrightx[0]"],
   "player1_moveRight": ["right", "buttondpadright", "axisleftx[0]", "axisrightx[0]"],
   "player1_moveUp": ["up", "buttondpadup", "axislefty[0]"],

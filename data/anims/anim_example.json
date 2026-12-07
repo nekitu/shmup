@@ -1,0 +1,41 @@
+{
+  "loopMode": "Normal",
+  "speed": 1.0,
+  "tracks":
+  {
+    "PositionX":
+    {
+      "loopMode": "PingPong",
+      "keys":
+      [
+        { "time": 0, "value": 0, "type": "Auto" },
+        { "time": 1, "value": 45, "type": "Auto" },
+        { "time": 2, "value": 0, "type": "Auto" },
+        { "time": 3, "value": -45, "type": "Auto" },
+        { "time": 4, "value": 0, "type": "Auto" }
+      ]
+    },
+    "PositionY":
+    {
+      "loopMode": "PingPong",
+      "keys":
+      [
+        { "time": 0, "value": 45, "type": "Auto" },
+        { "time": 1, "value": 0, "type": "Auto" },
+        { "time": 2, "value": -45, "type": "Auto" },
+        { "time": 3, "value": 0, "type": "Auto" },
+        { "time": 4, "value": 45, "type": "Auto" }
+      ]
+    },
+    "Rotation":
+    {
+      "loopMode": "PingPong",
+      "keys":
+      [
+        { "time": 0, "value": 0, "type": "Auto" },
+        { "time": 2, "value": 180, "type": "Auto" },
+        { "time": 4, "value": 360, "type": "Auto" }
+      ]
+    }
+  }
+}

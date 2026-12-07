@@ -30,7 +30,7 @@ struct Mat2x3
 		return m;
 	}
 
-	Vec2 apply(const Vec2& point) const
+	Vec2 transform(const Vec2& point) const
 	{
 		return Vec2(
 			m00 * point.x + m01 * point.y + m02,

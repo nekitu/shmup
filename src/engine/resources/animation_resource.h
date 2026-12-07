@@ -63,16 +63,16 @@ struct AnimationKey
 {
 	enum class Type
 	{
-		Auto,
+		Auto, // tangents computed from the neighboring keys
 		Linear,
-		Spline,
+		Spline, // tangents authored per key
 
 		Count
 	};
 
 	Type type = Type::Auto;
 	f32 value = 0;
-	f32 tangentA = 0, tangentB = 0;
+	f32 tangentA = 0, tangentB = 0; // tangentA - incoming, tangentB - outgoing, in value units per second
 	std::string strValue; // used in AnimationChange key type
 	f32 time; /// time is seconds
 	bool triggerEvent = false;
@@ -105,6 +105,8 @@ struct AnimationTrack
 		endTime = keys.back().time;
 		totalTime = endTime - startTime;
 	}
+
+	void computeTangents();
 };
 
 struct AnimationResource : Resource

@@ -4,6 +4,7 @@
   "coin": {  },
   "debug": {  },
   "spawn_octopus": {  },
+  "spawn_anim_example": {  },
   "player1_moveLeft": {  },
   "player1_moveRight": {  },
   "player1_moveUp": {  },

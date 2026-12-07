@@ -65,7 +65,19 @@ bool AnimationResource::load(Json::Value& json)
 			AnimationKey key;
 
 			key.time = keyJson.get("time", 0.0f).asFloat();
-			key.type = (AnimationKey::Type)keyJson.get("type", 0).asInt();
+
+			auto typeJson = keyJson.get("type", "Auto");
+
+			if (typeJson.isString())
+			{
+				auto typeStr = typeJson.asString();
+
+				if (typeStr == "Linear") key.type = AnimationKey::Type::Linear;
+				else if (typeStr == "Spline" || typeStr == "Hermite") key.type = AnimationKey::Type::Spline;
+			}
+			else
+				key.type = (AnimationKey::Type)typeJson.asInt();
+
 			key.value = keyJson.get("value", 0.0f).asFloat();
 			key.tangentA = keyJson.get("tangentA", 0.0f).asFloat();
 			key.tangentB = keyJson.get("tangentB", 0.0f).asFloat();
@@ -81,6 +93,7 @@ bool AnimationResource::load(Json::Value& json)
 		}
 
 		track->computeTotalTime();
+		track->computeTangents();
 
 		if (totalTime < track->endTime)
 		{
@@ -91,6 +104,36 @@ bool AnimationResource::load(Json::Value& json)
 	}
 
 	return true;
+}
+
+void AnimationTrack::computeTangents()
+{
+	i32 keyCount = (i32)keys.size();
+
+	if (keyCount < 2)
+		return;
+
+	for (i32 i = 0; i < keyCount; i++)
+	{
+		auto& key = keys[i];
+
+		if (key.type != AnimationKey::Type::Auto)
+			continue;
+
+		// flat tangents at the ends so the track eases in and out
+		if (i == 0 || i == keyCount - 1)
+		{
+			key.tangentA = key.tangentB = 0;
+			continue;
+		}
+
+		auto& prevKey = keys[i - 1];
+		auto& nextKey = keys[i + 1];
+		f32 deltaTime = nextKey.time - prevKey.time;
+
+		if (deltaTime > 0)
+			key.tangentA = key.tangentB = (nextKey.value - prevKey.value) / deltaTime;
+	}
 }
 
 void AnimationResource::unload()

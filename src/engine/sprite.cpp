@@ -145,7 +145,7 @@ void Sprite::updateWorldTransform(const Mat2x3& parentWorld)
 
 	worldMatrix = parentWorld * local;
 	inverseWorldMatrix = worldMatrix.inverse();
-	worldPosition = worldMatrix.apply(Vec2());
+	worldPosition = worldMatrix.transform(Vec2());
 	worldRotation = rad2deg(atan2f(worldMatrix.m10, worldMatrix.m00));
 	worldScale = Vec2(
 		sqrtf(worldMatrix.m00 * worldMatrix.m00 + worldMatrix.m10 * worldMatrix.m10),
@@ -165,7 +165,7 @@ void Sprite::updateWorldTransform(const Mat2x3& parentWorld)
 
 		for (i32 i = 0; i < 4; ++i)
 		{
-			worldQuad[i] = worldMatrix.apply(localQuad[i]);
+			worldQuad[i] = worldMatrix.transform(localQuad[i]);
 		}
 	}
 }
@@ -263,12 +263,12 @@ void Sprite::computeScreenRects()
 
 Vec2 Sprite::localToWorld(const Vec2& localPoint) const
 {
-	return worldMatrix.apply(localPoint);
+	return worldMatrix.transform(localPoint);
 }
 
 Vec2 Sprite::worldToLocal(const Vec2& worldPoint) const
 {
-	return inverseWorldMatrix.apply(worldPoint);
+	return inverseWorldMatrix.transform(worldPoint);
 }
 
 bool Sprite::isOpaqueAtWorld(const Vec2& worldPoint) const
@@ -279,9 +279,9 @@ bool Sprite::isOpaqueAtWorld(const Vec2& worldPoint) const
 	if (!spriteResource->frameWidth || !spriteResource->frameHeight)
 		return false;
 
-	Vec2 local = inverseWorldMatrix.apply(worldPoint) + getPivotOffset();
-	f32 px = local.x + spriteResource->frameWidth * 0.5f;
-	f32 py = local.y + spriteResource->frameHeight * 0.5f;
+	Vec2 local = inverseWorldMatrix.transform(worldPoint) + getPivotOffset();
+	i32 px = (i32)floorf(local.x + spriteResource->frameWidth * 0.5f);
+	i32 py = (i32)floorf(local.y + spriteResource->frameHeight * 0.5f);
 	bool flipH = horizontalFlip;
 	bool flipV = verticalFlip;
 
@@ -291,14 +291,14 @@ bool Sprite::isOpaqueAtWorld(const Vec2& worldPoint) const
 		if (unit->root->verticalFlip) flipV = !flipV;
 	}
 
-	if (flipH) px = (f32)(spriteResource->frameWidth - 1) - px;
-	if (flipV) py = (f32)(spriteResource->frameHeight - 1) - py;
-
-	if (px < 0.0f || py < 0.0f || px >= (f32)spriteResource->frameWidth || py >= (f32)spriteResource->frameHeight)
+	if (px < 0 || py < 0 || px >= (i32)spriteResource->frameWidth || py >= (i32)spriteResource->frameHeight)
 		return false;
 
+	if (flipH) px = (i32)spriteResource->frameWidth - 1 - px;
+	if (flipV) py = (i32)spriteResource->frameHeight - 1 - py;
+
 	Rect frmRc = spriteResource->getSheetFramePixelRect((u32)animationFrame);
-	auto p = spriteResource->image->getPixelAddr((u32)(frmRc.x + floorf(px)), (u32)(frmRc.y + floorf(py)));
+	auto p = spriteResource->image->getPixelAddr((u32)(frmRc.x + px), (u32)(frmRc.y + py));
 
 	return p[3] != 0;
 }
