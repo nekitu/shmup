@@ -20,6 +20,7 @@ struct Unit
 	typedef std::map<struct Sprite*, struct Animation*> SpriteAnimationMap;
 
 	std::vector<struct Sprite*> sprites;
+	std::vector<struct Sprite*> renderSprites;
 	std::map<std::string /*animation name*/, SpriteAnimationMap> spriteAnimations;
 	std::map<std::string /*weapon name*/, struct Weapon*> weapons;
 	SpriteAnimationMap* spriteAnimationMap = nullptr;
@@ -61,6 +62,8 @@ struct Unit
 	virtual void render(struct Graphics* gfx);
 	virtual void computeBoundingBox();
 	virtual void computeHealth();
+	void updateTransforms();
+	void buildSpriteHierarchy();
 	void setAnimation(const std::string& animName);
 	struct Sprite* findSprite(const std::string& sname);
 	void deleteSprite(struct Sprite* spr);
@@ -79,6 +82,8 @@ private:
 	std::set<Sprite*> deleteSpritesQueue;
 
 	void removeSpriteAnimations(struct Sprite* spr);
+	void updateSpriteTransforms(struct Sprite* sprite);
+	void refreshSpriteParents();
 };
 
 }

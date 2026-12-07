@@ -685,6 +685,24 @@
                  "width":0,
                  "x":195.5,
                  "y":-147
+                }, 
+                {
+                 "height":0,
+                 "id":66,
+                 "name":"octopus",
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"unit",
+                         "type":"string",
+                         "value":"units\/octopus_boss"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":120,
+                 "y":40
                 }],
          "opacity":1,
          "properties":[
@@ -801,7 +819,7 @@
          "y":0
         }],
  "nextlayerid":16,
- "nextobjectid":66,
+ "nextobjectid":67,
  "orientation":"orthogonal",
  "properties":[
         {

@@ -149,6 +149,8 @@ struct Game
 	bool exitGame = false;
 	bool editing = false;
 	bool pauseOnAppDeactivate = true;
+	bool muteSounds = false;
+	bool muteMusic = false;
 	SDL_Window* window = nullptr;
 	SDL_GLContext glContext = 0;
 	struct Graphics* graphics = nullptr;
@@ -202,6 +204,7 @@ struct Game
 	void updateTileAnimations();
 	void updateTimeScaleAnimation();
 	void showMousePointer(bool hide);
+	void toggleFullscreen();
 	void deleteNonPersistentUnits();
 	bool changeMapByIndex(i32 index);
 	bool changeMapByName(const std::string& name);

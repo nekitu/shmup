@@ -3,6 +3,7 @@
   "pause": {  },
   "coin": {  },
   "debug": {  },
+  "spawn_octopus": {  },
   "player1_moveLeft": {  },
   "player1_moveRight": {  },
   "player1_moveUp": {  },

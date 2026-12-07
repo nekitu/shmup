@@ -122,12 +122,9 @@ void Weapon::spawnProjectiles(Game* game)
 		auto sinrads = sinf(rads);
 		auto cosrads = cosf(rads);
 		Vec2 offRadius = Vec2(params.offsetRadius * sinrads, params.offsetRadius * cosrads);
-		Vec2 pos = attachTo->position;
+		Vec2 pos = attachTo->localToWorld(params.position + params.offset);
 
-		if (attachTo != parentUnit->root && attachTo->relativeToRoot)
-			pos += parentUnit->root->position;
-
-		pos += params.position + params.offset + offRadius;
+		pos += offRadius;
 
 		newProj->root->position = newProj->spawnPosition = pos;
 		newProj->velocity.x = sinrads;
@@ -166,12 +163,8 @@ void Weapon::update(struct Game* game)
 
 	if (isBeamWeapon() && attachTo && firing)
 	{
-		Vec2 pos = attachTo->position;
+		Vec2 pos = attachTo->localToWorld(params.position + params.offset);
 
-		if (attachTo != parentUnit->root && attachTo->relativeToRoot)
-			pos += parentUnit->root->position;
-
-		pos += params.offset;
 		pos = Game::instance->worldToScreen(pos, parentUnit->layerIndex);
 
 		// line to sprite check collision

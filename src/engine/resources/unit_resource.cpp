@@ -89,10 +89,12 @@ bool UnitResource::load(Json::Value& json)
 
 		spr->spriteResource = sprRes;
 		spr->name = sprJson["name"].asString();
+		spr->parentName = sprJson.get("parent", "").asString();
 		spr->animationName = sprJson.get("animationName", "default").asString();
 		spr->position.parse(sprJson.get("position", "0 0").asString());
 		spr->rotation = sprJson.get("rotation", 0).asInt();
 		spr->scale.parse(sprJson.get("scale", "1 1").asString());
+		spr->pivot.parse(sprJson.get("pivot", "0.5 0.5").asString());
 		spr->horizontalFlip = sprJson.get("horizontalFlip", false).asBool();
 		spr->verticalFlip = sprJson.get("verticalFlip", false).asBool();
 		spr->orderIndex = i;

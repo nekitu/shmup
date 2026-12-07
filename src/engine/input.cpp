@@ -437,6 +437,14 @@ void Input::update()
 			{
 			case SDL_WINDOWEVENT_RESIZED:
 			case SDL_WINDOWEVENT_SIZE_CHANGED:
+			{
+				int width, height;
+
+				SDL_GetWindowSize(Game::instance->window, &width, &height);
+				Game::instance->windowWidth = (u32)width;
+				Game::instance->windowHeight = (u32)height;
+				break;
+			}
 			case SDL_WINDOWEVENT_MOVED:
 			case SDL_WINDOWEVENT_EXPOSED:
 				break;
@@ -470,6 +478,14 @@ void Input::update()
 
 		case SDL_KEYDOWN:
 		{
+			if (!ev.key.repeat
+				&& (ev.key.keysym.sym == SDLK_RETURN || ev.key.keysym.sym == SDLK_KP_ENTER)
+				&& (ev.key.keysym.mod & KMOD_ALT))
+			{
+				Game::instance->toggleFullscreen();
+				break;
+			}
+
 			auto deviceIndex = 0;
 			for (auto& mapping : mappings)
 			{

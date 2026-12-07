@@ -8,6 +8,15 @@ end
 
 function C:onUpdate(dt)
   if input:wasPressed("debug") then self.active = not self.active end
+  if input:wasPressed("spawn_octopus") then self:spawnOctopus() end
+end
+
+function C:spawnOctopus()
+  local layer = game:getLastLayerIndex()
+  local position = game:screenToWorld(Vec2(gfx.videoWidth / 2, gfx.videoHeight / 2), layer)
+  local unit = game:spawn("units/octopus_boss", "OctopusBoss", position)
+  unit.layerIndex = layer
+  unit:updateTransforms()
 end
 
 function C:onRender()

@@ -201,6 +201,7 @@ bool initializeLua()
 				auto u = g->createUnit(Game::instance->resourceLoader->loadUnit(unitResource));
 				u->name = name;
 				u->root->position = position;
+				u->updateTransforms();
 				return u;
 			}
 		)
@@ -368,8 +369,8 @@ bool initializeLua()
 		.addFunction("disableAllWeapons", &Unit::disableAllWeapons)
 		.addFunction("localToScreen", [](Unit* unit, const Vec2& v)
 			{
-				Vec2 sv = v;
-				sv += unit->root->position;
+				Vec2 sv = unit->root->localToWorld(v);
+
 				return Game::instance->worldToScreen(sv, unit->layerIndex);
 			}
 		)
@@ -450,6 +451,7 @@ bool initializeLua()
 			})
 		.addFunction("getSpriteCount", [](Unit* unit) { return unit->sprites.size(); })
 		.addFunction("getSprite", [](Unit* unit, int idx) { return unit->sprites[idx]; })
+		.addFunction("updateTransforms", &Unit::updateTransforms)
 		.endClass();
 
 	LUA.beginExtendClass<Projectile, Unit>("Projectile")
@@ -534,8 +536,10 @@ bool initializeLua()
 	LUA.beginClass<Sprite>("Sprite")
 		.addVariableRef("position", &Sprite::position)
 		.addVariable("name", &Sprite::name)
+		.addVariable("parent", &Sprite::parent, false)
 		.addVariable("rotation", &Sprite::rotation)
 		.addVariableRef("scale", &Sprite::scale)
+		.addVariableRef("pivot", &Sprite::pivot)
 		.addVariable("verticalFlip", &Sprite::verticalFlip)
 		.addVariable("horizontalFlip", &Sprite::horizontalFlip)
 		.addVariable("health", &Sprite::health)
@@ -548,6 +552,11 @@ bool initializeLua()
 		.addVariableRef("localRect", &Sprite::localRect)
 		.addVariable("animationIsActive", &Sprite::animationIsActive)
 		.addVariable("relativeToRoot", &Sprite::relativeToRoot)
+		.addFunction("getWorldPosition", [](Sprite* spr) { return spr->worldPosition; })
+		.addFunction("getWorldRotation", [](Sprite* spr) { return spr->worldRotation; })
+		.addFunction("getWorldScale", [](Sprite* spr) { return spr->worldScale; })
+		.addFunction("localToWorld", [](Sprite* spr, const Vec2& v) { return spr->localToWorld(v); })
+		.addFunction("worldToLocal", [](Sprite* spr, const Vec2& v) { return spr->worldToLocal(v); })
 		.addFunction("getFrameAnimationName", [](Sprite* spr) { if (!spr->frameAnimation) return std::string(""); return spr->frameAnimation->name; })
 		.addFunction("setFrameAnimation", &Sprite::setFrameAnimation)
 		.addFunction("setFrameAnimationFromAngle", &Sprite::setFrameAnimationFromAngle)

@@ -1,4 +1,13 @@
+if(MSVC)
+  # Vendored libraries are built without debug runtime checks, otherwise GLEW's
+  # no-default-lib targets end up with unresolved _RTC_* symbols.
+  string(REPLACE "/RTC1" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+  string(REPLACE "/RTC1" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+endif()
+
 add_subdirectory(glew/build/cmake)
+set(JSONCPP_WITH_TESTS OFF CACHE BOOL "Disable jsoncpp tests" FORCE)
+set(JSONCPP_WITH_POST_BUILD_UNITTEST OFF CACHE BOOL "Disable jsoncpp post-build tests" FORCE)
 add_subdirectory(jsoncpp)
 set(SDL2_DISABLE_SDL2MAIN OFF)
 add_subdirectory(sdl)
@@ -7,6 +16,8 @@ set(SDL2MIXER_FLAC_LIBFLAC OFF)
 set(SDL2MIXER_MOD_MODPLUG OFF)
 set(FLUIDSYNTH_LIBS OFF)
 set(SDL2MIXER_MIDI_FLUIDSYNTH OFF)
+set(SDL2MIXER_INSTALL OFF CACHE BOOL "Disable SDL2_mixer install rules" FORCE)
+set(SDL2MIXER_SAMPLES OFF CACHE BOOL "Disable SDL2_mixer sample programs" FORCE)
 add_subdirectory(sdlmixer)
 add_subdirectory(spdlog)
 add_subdirectory(utfcpp)

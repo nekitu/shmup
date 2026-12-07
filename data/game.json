@@ -4,6 +4,8 @@
   "windowTitle": "Stellar Eagle",
   "fullscreen": false,
   "vSync": false,
+  "muteSounds": true,
+  "muteMusic": true,
   "prebakedAtlas": false,
   "startupScreenScript": "scripts/screens/play",
   "pauseOnAppDeactivate": false,

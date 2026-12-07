@@ -85,6 +85,8 @@ void Game::loadConfig()
 	vSync = json.get("vSync", vSync).asBool();
 	prebakedAtlas = json.get("prebakedAtlas", prebakedAtlas).asBool();
 	pauseOnAppDeactivate = json.get("pauseOnAppDeactivate", pauseOnAppDeactivate).asBool();
+	muteSounds = json.get("muteSounds", muteSounds).asBool();
+	muteMusic = json.get("muteMusic", muteMusic).asBool();
 	cameraState.speed = json.get("cameraSpeed", cameraState.speed).asFloat();
 	auto parallaxPixelSize = json.get("cameraParallaxPixelSize", cameraState.parallaxScale * videoWidth / 2.0f).asInt();
 
@@ -275,6 +277,9 @@ bool Game::initializeAudio()
 	{
 		return false;
 	}
+
+	Mix_Volume(-1, muteSounds ? 0 : MIX_MAX_VOLUME);
+	Mix_VolumeMusic(muteMusic ? 0 : MIX_MAX_VOLUME);
 
 	return true;
 }
@@ -683,62 +688,56 @@ BeamCollisionInfo Game::checkBeamIntersection(Unit* unit, Sprite* sprite, const 
 
 			if (otherSprite->rect.overlaps(rc))
 			{
+				Rect partRc;
+
+				partRc.x = fmaxf(rc.x, otherSprite->rect.x);
+				partRc.y = fmaxf(rc.y, otherSprite->rect.y);
+				partRc.width = fminf(rc.right(), otherSprite->rect.right()) - partRc.x;
+				partRc.height = fminf(rc.bottom(), otherSprite->rect.bottom()) - partRc.y;
+
+				if (partRc.width < 1.0f || partRc.height < 1.0f)
+					continue;
+
+				bool hit = false;
+				Vec2 col;
+				bool directHit = false;
+
 				if (screenMode == ScreenMode::Vertical)
 				{
-					Vec2 col;
+					i32 x0 = (i32)ceilf(partRc.x);
+					i32 x1 = (i32)floorf(partRc.right());
+					i32 y0 = (i32)ceilf(partRc.y);
+					i32 y1 = (i32)floorf(partRc.bottom());
+
 					col.x = pos.x;
 
-					// for small sprites
-					bool isInsideBeam = rc.contains(otherSprite->rect);
-					bool isTouchingHalfBeam = false;
-					bool pixelCollided = false;
-
-					f32 relativeX = round(col.x - otherSprite->rect.x);
-
-					// if the middle of the beam is outside the sprite rect
-					// one of the beam haves are touching the sprite, so just set hit to middle of sprite
-					if (relativeX < 0 || relativeX >= otherSprite->rect.width)
+					for (i32 y = y1 - 1; y >= y0 && !hit; --y)
 					{
-						if (fabs(relativeX) <= beamWidth / 2 || (otherSprite->rect.width - relativeX) <= beamWidth / 2)
+						for (i32 x = x0; x < x1; ++x)
 						{
-							isTouchingHalfBeam = true;
-						}
-						else continue;
-					}
-					else
-					{
-						col.y = otherSprite->rect.bottom();
-						Rect frmRc = otherSprite->spriteResource->getSheetFramePixelRect(otherSprite->animationFrame);
-						f32 stepY = 1.0f / otherSprite->scale.y;
+							Vec2 screenPoint((f32)x + 0.5f, (f32)y + 0.5f);
+							Vec2 worldPoint = screenToWorld(screenPoint, otherUnit->layerIndex);
 
-						// consider flipping
-						f32 xFinal = otherSprite->horizontalFlip ? otherSprite->spriteResource->frameWidth - relativeX : relativeX;
-
-						for (f32 y = otherSprite->spriteResource->frameHeight - 1; y >= 0; y -= stepY)
-						{
-							f32 yFinal = otherSprite->verticalFlip ? otherSprite->spriteResource->frameHeight - y : y;
-							// get the scaled pixel from the sprite image
-							f32 scaledY = frmRc.y + yFinal;
-							f32 scaledX = frmRc.x + xFinal / otherSprite->scale.x;
-							auto p = otherSprite->spriteResource->image->getPixelAddr((u32)scaledX, (u32)scaledY);
-
-							// if alpha is 0xFF, then we hit an opaque pixel
-							if (p[3] == 0xff)
+							if (otherSprite->isOpaqueAtWorld(worldPoint))
 							{
-								pixelCollided = true;
-								col.y -= otherSprite->rect.height - yFinal * otherSprite->scale.y;
+								Vec2 centerPoint(pos.x, screenPoint.y);
+								Vec2 centerWorld = screenToWorld(centerPoint, otherUnit->layerIndex);
+
+								hit = true;
+								col.y = screenPoint.y;
+								directHit = otherSprite->isOpaqueAtWorld(centerWorld);
 								break;
 							}
 						}
 					}
 
-					if (pixelCollided || isInsideBeam || isTouchingHalfBeam)
+					if (hit)
 					{
 						f32 dist = pos.y - col.y;
 
-						if (dist >= 0 && dist < closest.distance)
+						if (dist >= 0.0f && dist < closest.distance)
 						{
-							closest.directHit = !isTouchingHalfBeam;
+							closest.directHit = directHit;
 							closest.valid = true;
 							closest.distance = dist;
 							closest.point = col;
@@ -749,51 +748,40 @@ BeamCollisionInfo Game::checkBeamIntersection(Unit* unit, Sprite* sprite, const 
 				}
 				else if (screenMode == ScreenMode::Horizontal)
 				{
-					Vec2 col;
-					col.x = otherSprite->rect.x;
+					i32 x0 = (i32)ceilf(partRc.x);
+					i32 x1 = (i32)floorf(partRc.right());
+					i32 y0 = (i32)ceilf(partRc.y);
+					i32 y1 = (i32)floorf(partRc.bottom());
+
 					col.y = pos.y;
 
-					// for small sprites
-					bool isInsideBeam = rc.contains(otherSprite->rect);
-					bool isTouchingHalfBeam = false;
-					bool pixelCollided = false;
-
-					f32 relativeY = round(col.y - otherSprite->rect.y);
-
-					// if the middle of the beam is outside the sprite rect
-					// one of the beam haves are touching the sprite, so just set hit to middle of sprite
-					if (relativeY < 0 || relativeY >= otherSprite->rect.height)
+					for (i32 x = x0; x < x1 && !hit; ++x)
 					{
-						if (fabs(relativeY) <= beamWidth / 2 || (otherSprite->rect.height - relativeY) <= beamWidth / 2)
+						for (i32 y = y0; y < y1; ++y)
 						{
-							isTouchingHalfBeam = true;
-							col.x = otherSprite->rect.center().x;
-						}
+							Vec2 screenPoint((f32)x + 0.5f, (f32)y + 0.5f);
+							Vec2 worldPoint = screenToWorld(screenPoint, otherUnit->layerIndex);
 
-						continue;
-					}
-					else
-					{
-						Rect frmRc = otherSprite->spriteResource->getSheetFramePixelRect(otherSprite->animationFrame);
-
-						for (int x = otherSprite->spriteResource->frameWidth - 1; x >= 0; x--)
-						{
-							auto p = otherSprite->spriteResource->image->getPixelAddr((u32)(frmRc.x + x), (u32)(frmRc.y + relativeY));
-							if (p[3] == 0xff)
+							if (otherSprite->isOpaqueAtWorld(worldPoint))
 							{
-								pixelCollided = true;
-								col.x -= otherSprite->rect.width - x;
+								Vec2 centerPoint(screenPoint.x, pos.y);
+								Vec2 centerWorld = screenToWorld(centerPoint, otherUnit->layerIndex);
+
+								hit = true;
+								col.x = screenPoint.x;
+								directHit = otherSprite->isOpaqueAtWorld(centerWorld);
 								break;
 							}
 						}
 					}
 
-					if (pixelCollided || isInsideBeam || isTouchingHalfBeam)
+					if (hit)
 					{
-						f32 dist = pos.x - col.x;
+						f32 dist = col.x - pos.x;
 
-						if (dist < closest.distance)
+						if (dist >= 0.0f && dist < closest.distance)
 						{
+							closest.directHit = directHit;
 							closest.valid = true;
 							closest.distance = dist;
 							closest.point = col;
@@ -846,7 +834,7 @@ Vec2 Game::screenToWorld(const Vec2& pos, u32 layerIndex)
 {
 	Vec2 newPos = pos;
 
-	if (layerIndex >= Game::instance->map->layers.size())
+	if (!Game::instance->map || layerIndex >= Game::instance->map->layers.size())
 	{
 		return newPos;
 	}
@@ -1152,6 +1140,20 @@ void Game::updateTimeScaleAnimation()
 void Game::showMousePointer(bool hide)
 {
 	SDL_ShowCursor(hide);
+}
+
+void Game::toggleFullscreen()
+{
+	if (!window)
+		return;
+
+	fullscreen = !fullscreen;
+	SDL_SetWindowFullscreen(window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+
+	int width, height;
+	SDL_GetWindowSize(window, &width, &height);
+	windowWidth = (u32)width;
+	windowHeight = (u32)height;
 }
 
 void Game::deleteNonPersistentUnits()

@@ -31,9 +31,11 @@ Sprite::~Sprite()
 void Sprite::copyFrom(Sprite* other)
 {
 	name = other->name;
+	parentName = other->parentName;
 	spriteResource = other->spriteResource;
 	position = other->position;
 	scale = other->scale;
+	pivot = other->pivot;
 	verticalFlip = other->verticalFlip;
 	horizontalFlip = other->horizontalFlip;
 	rotation = other->rotation;
@@ -69,9 +71,11 @@ void Sprite::copyFrom(Sprite* other)
 void Sprite::initializeFrom(SpriteInstanceResource* res)
 {
 	name = res->name;
+	parentName = res->parentName;
 	spriteResource = res->spriteResource;
 	position = res->position;
 	scale = res->scale;
+	pivot = res->pivot;
 	verticalFlip = res->verticalFlip;
 	horizontalFlip = res->horizontalFlip;
 	rotation = res->rotation;
@@ -123,6 +127,180 @@ void Sprite::initializeFromSpriteResource(SpriteResource* res)
 	}
 
 	setFrameAnimation(animName);
+}
+
+Vec2 Sprite::getPivotOffset() const
+{
+	if (!spriteResource)
+		return Vec2();
+
+	return Vec2(
+		(pivot.x - 0.5f) * spriteResource->frameWidth,
+		(pivot.y - 0.5f) * spriteResource->frameHeight);
+}
+
+void Sprite::updateWorldTransform(const Mat2x3& parentWorld)
+{
+	Mat2x3 local = Mat2x3::trs(position, rotation, scale);
+
+	worldMatrix = parentWorld * local;
+	inverseWorldMatrix = worldMatrix.inverse();
+	worldPosition = worldMatrix.apply(Vec2());
+	worldRotation = rad2deg(atan2f(worldMatrix.m10, worldMatrix.m00));
+	worldScale = Vec2(
+		sqrtf(worldMatrix.m00 * worldMatrix.m00 + worldMatrix.m10 * worldMatrix.m10),
+		sqrtf(worldMatrix.m01 * worldMatrix.m01 + worldMatrix.m11 * worldMatrix.m11));
+
+	if (spriteResource)
+	{
+		Vec2 halfSize(spriteResource->frameWidth * 0.5f, spriteResource->frameHeight * 0.5f);
+		Vec2 pivotOffset = getPivotOffset();
+		Vec2 localQuad[4] =
+		{
+			Vec2(-halfSize.x, -halfSize.y) - pivotOffset,
+			Vec2(halfSize.x, -halfSize.y) - pivotOffset,
+			Vec2(halfSize.x, halfSize.y) - pivotOffset,
+			Vec2(-halfSize.x, halfSize.y) - pivotOffset
+		};
+
+		for (i32 i = 0; i < 4; ++i)
+		{
+			worldQuad[i] = worldMatrix.apply(localQuad[i]);
+		}
+	}
+}
+
+void Sprite::computeScreenRects()
+{
+	if (!spriteResource)
+		return;
+
+	u32 layerIndex = unit ? unit->layerIndex : 0;
+
+	localRect.set(worldQuad[0].x, worldQuad[0].y, 0.0f, 0.0f);
+
+	for (i32 i = 1; i < 4; ++i)
+	{
+		localRect.add(worldQuad[i]);
+	}
+
+	localRect.x = roundf(localRect.x);
+	localRect.y = roundf(localRect.y);
+	localRect.width = roundf(localRect.width);
+	localRect.height = roundf(localRect.height);
+
+	for (i32 i = 0; i < 4; ++i)
+	{
+		screenQuad[i] = Game::instance->worldToScreen(worldQuad[i], layerIndex);
+	}
+
+	rect.set(screenQuad[0].x, screenQuad[0].y, 0.0f, 0.0f);
+
+	for (i32 i = 1; i < 4; ++i)
+	{
+		rect.add(screenQuad[i]);
+	}
+
+	rect.x = roundf(rect.x);
+	rect.y = roundf(rect.y);
+	rect.width = roundf(rect.width);
+	rect.height = roundf(rect.height);
+
+	f32 flipV = verticalFlip ? -1.0f : 1.0f;
+	f32 flipH = horizontalFlip ? -1.0f : 1.0f;
+
+	if (unit && unit->root && this != unit->root)
+	{
+		if (unit->root->verticalFlip) flipV *= -1.0f;
+		if (unit->root->horizontalFlip) flipH *= -1.0f;
+	}
+
+	Rect uvRc = spriteResource->getFrameUvRect((u32)animationFrame);
+
+	if (flipV < 0.0f)
+	{
+		uvRc.y = uvRc.bottom();
+		uvRc.height *= -1.0f;
+	}
+
+	if (flipH < 0.0f)
+	{
+		uvRc.x = uvRc.right();
+		uvRc.width *= -1.0f;
+	}
+
+	uvRect = uvRc;
+
+	for (i32 i = 0; i < 4; ++i)
+	{
+		shadowQuad[i] = screenQuad[i];
+	}
+
+	if (unit && unit->unitResource)
+	{
+		Vec2 center = rect.center();
+		Vec2 offset = unit->unitResource->shadowOffset;
+		f32 shadowScale = unit->unitResource->shadowScale;
+
+		for (i32 i = 0; i < 4; ++i)
+		{
+			shadowQuad[i] = center + (screenQuad[i] - center) * shadowScale + offset;
+		}
+	}
+
+	shadowRect.set(shadowQuad[0].x, shadowQuad[0].y, 0.0f, 0.0f);
+
+	for (i32 i = 1; i < 4; ++i)
+	{
+		shadowRect.add(shadowQuad[i]);
+	}
+
+	shadowRect.x = roundf(shadowRect.x);
+	shadowRect.y = roundf(shadowRect.y);
+	shadowRect.width = roundf(shadowRect.width);
+	shadowRect.height = roundf(shadowRect.height);
+}
+
+Vec2 Sprite::localToWorld(const Vec2& localPoint) const
+{
+	return worldMatrix.apply(localPoint);
+}
+
+Vec2 Sprite::worldToLocal(const Vec2& worldPoint) const
+{
+	return inverseWorldMatrix.apply(worldPoint);
+}
+
+bool Sprite::isOpaqueAtWorld(const Vec2& worldPoint) const
+{
+	if (!spriteResource || !spriteResource->image)
+		return false;
+
+	if (!spriteResource->frameWidth || !spriteResource->frameHeight)
+		return false;
+
+	Vec2 local = inverseWorldMatrix.apply(worldPoint) + getPivotOffset();
+	f32 px = local.x + spriteResource->frameWidth * 0.5f;
+	f32 py = local.y + spriteResource->frameHeight * 0.5f;
+	bool flipH = horizontalFlip;
+	bool flipV = verticalFlip;
+
+	if (unit && unit->root && this != unit->root)
+	{
+		if (unit->root->horizontalFlip) flipH = !flipH;
+		if (unit->root->verticalFlip) flipV = !flipV;
+	}
+
+	if (flipH) px = (f32)(spriteResource->frameWidth - 1) - px;
+	if (flipV) py = (f32)(spriteResource->frameHeight - 1) - py;
+
+	if (px < 0.0f || py < 0.0f || px >= (f32)spriteResource->frameWidth || py >= (f32)spriteResource->frameHeight)
+		return false;
+
+	Rect frmRc = spriteResource->getSheetFramePixelRect((u32)animationFrame);
+	auto p = spriteResource->image->getPixelAddr((u32)(frmRc.x + floorf(px)), (u32)(frmRc.y + floorf(py)));
+
+	return p[3] != 0;
 }
 
 void Sprite::update(struct Game* game)
@@ -220,56 +398,33 @@ void Sprite::update(struct Game* game)
 		}
 	}
 
-	// update rendering info
-	if (visible)
+	// standalone sprites, like beam parts, are not part of a unit hierarchy
+	if (!unit && spriteResource)
 	{
-		Vec2 pos;
+		f32 flipV = verticalFlip ? -1.0f : 1.0f;
+		f32 flipH = horizontalFlip ? -1.0f : 1.0f;
+		Rect uvRc = spriteResource->getFrameUvRect((u32)animationFrame);
 
-		if (unit && relativeToRoot)
-		{
-			pos = this != unit->root ? unit->root->position : Vec2();
-		}
-
-		f32 flipV = verticalFlip ? -1 : 1;
-		f32 flipH = horizontalFlip ? -1 : 1;
-
-		if (unit && this != unit->root)
-		{
-			if (unit->root->verticalFlip) flipV *= -1;
-			if (unit->root->horizontalFlip) flipH *= -1;
-		}
-
-		Rect uvRc = spriteResource->getFrameUvRect(animationFrame);
-
-		if (flipV < 0)
+		if (flipV < 0.0f)
 		{
 			uvRc.y = uvRc.bottom();
 			uvRc.height *= -1.0f;
 		}
 
-		if (flipH < 0)
+		if (flipH < 0.0f)
 		{
 			uvRc.x = uvRc.right();
 			uvRc.width *= -1.0f;
 		}
 
-		auto shadowRc = rect;
-
-		if (unit && unit->unitResource)
-		{
-			shadowRc += unit->unitResource->shadowOffset;
-			shadowRc.width *= unit->unitResource->shadowScale;
-			shadowRc.height *= unit->unitResource->shadowScale;
-		}
-
 		uvRect = uvRc;
-		shadowRect = shadowRc;
 	}
 }
 
 void Sprite::renderBox(Graphics* gfx)
 {
 	if (!visible) return;
+	if (!spriteResource) return;
 	auto& contourRect = rect;
 
 	gfx->atlasTextureIndex = spriteResource->image->atlasTexture->textureIndex;
@@ -282,24 +437,25 @@ void Sprite::renderShadow(Graphics* gfx)
 {
 	if (!visible) return;
 	if (!shadow) return;
+	if (!spriteResource) return;
 
 	gfx->atlasTextureIndex = spriteResource->image->atlasTexture->textureIndex;
 	gfx->color = 0x00FFFFFF;
 	gfx->colorMode = (u32)ColorMode::Sub;
 
-	if (rotation > 0)
-	{
-		gfx->drawRotatedQuad(shadowRect, uvRect, spriteResource->image->rotated, rotation);
-	}
-	else
-	{
-		gfx->drawQuad(shadowRect, uvRect, spriteResource->image->rotated);
-	}
+	gfx->drawCustomQuad(
+		shadowQuad[0],
+		shadowQuad[1],
+		shadowQuad[2],
+		shadowQuad[3],
+		uvRect,
+		spriteResource->image->rotated);
 }
 
 void Sprite::render(Graphics* gfx)
 {
 	if (!visible) return;
+	if (!spriteResource) return;
 
 	gfx->color = color.getRgba();
 	gfx->colorMode = (u32)colorMode;
@@ -311,7 +467,17 @@ void Sprite::render(Graphics* gfx)
 		gfx->currentGpuProgram->setUIntArrayValue(palette.size(), palette.data(), "palette");
 	}
 
-	if (rotation > 0)
+	if (unit)
+	{
+		gfx->drawCustomQuad(
+			screenQuad[0],
+			screenQuad[1],
+			screenQuad[2],
+			screenQuad[3],
+			uvRect,
+			spriteResource->image->rotated);
+	}
+	else if (rotation != 0.0f)
 	{
 		gfx->drawRotatedQuad(rect, uvRect, spriteResource->image->rotated, rotation);
 	}
@@ -365,112 +531,42 @@ void Sprite::hit(f32 hitDamage)
 
 bool Sprite::checkPixelCollision(Sprite* other, Vec2& outCollisionCenter)
 {
-	if (!visible)
+	if (!visible || !other || !other->visible)
+		return false;
+
+	if (!spriteResource || !other->spriteResource)
 		return false;
 
 	Rect partRc;
 
-	partRc.x = std::fmaxf(rect.x, other->rect.x);
-	partRc.y = std::fmaxf(rect.y, other->rect.y);
-	partRc.width  = floorf(fminf(rect.x + rect.width,  other->rect.x + other->rect.width) - partRc.x);
-	partRc.height = floorf(fminf(rect.y + rect.height, other->rect.y + other->rect.height)- partRc.y);
+	partRc.x = fmaxf(rect.x, other->rect.x);
+	partRc.y = fmaxf(rect.y, other->rect.y);
+	partRc.width = floorf(fminf(rect.right(), other->rect.right()) - partRc.x);
+	partRc.height = floorf(fminf(rect.bottom(), other->rect.bottom()) - partRc.y);
 
-	if (partRc.width < 1 || partRc.height < 1) return false;
+	if (partRc.width < 1.0f || partRc.height < 1.0f)
+		return false;
 
-	auto getRectPixels = [](Sprite* spr, const Rect& localRc)
+	i32 x0 = (i32)ceilf(partRc.x);
+	i32 y0 = (i32)ceilf(partRc.y);
+	i32 x1 = (i32)floorf(partRc.right());
+	i32 y1 = (i32)floorf(partRc.bottom());
+	u32 layer1 = unit ? unit->layerIndex : 0;
+	u32 layer2 = other->unit ? other->unit->layerIndex : 0;
+
+	for (i32 y = y0; y < y1; ++y)
 	{
-		std::vector<u8> pixels;
-
-		auto frmRc = spr->spriteResource->getSheetFramePixelRect(spr->animationFrame);
-		pixels.resize(localRc.width * localRc.height);
-		int i = 0;
-
-		f32 stepX = 1.0f / spr->scale.x;
-		f32 stepY = 1.0f / spr->scale.y;
-		f32 srcx = 0;
-		f32 srcy = 0;
-		f32 rcx = floorf(frmRc.width * (localRc.x / spr->rect.width));
-		f32 rcy = floorf(frmRc.height * (localRc.y / spr->rect.height));
-		int offsLocalRc = 0;
-		u32 newSrcY = 0;
-		u32 newSrcX = 0;
-
-		for (int y = 0; y < localRc.height; y++)
+		for (i32 x = x0; x < x1; ++x)
 		{
-			srcx = 0;
+			Vec2 screenPoint((f32)x + 0.5f, (f32)y + 0.5f);
+			Vec2 world1 = Game::instance->screenToWorld(screenPoint, layer1);
+			Vec2 world2 = Game::instance->screenToWorld(screenPoint, layer2);
 
-			for (int x = 0; x < localRc.width; x++)
+			if (isOpaqueAtWorld(world1) && other->isOpaqueAtWorld(world2))
 			{
-				if (!spr->horizontalFlip && !spr->verticalFlip)
-				{
-					newSrcY = ((u32)frmRc.y + srcy + (u32)rcy);
-					newSrcX = (u32)frmRc.x + (u32)srcx + (u32)rcx;
-				}
-				else
-				{
-					newSrcY = ((u32)frmRc.y + srcy + (u32)rcy);
-					newSrcX = (u32)frmRc.x + (u32)srcx + (u32)rcx;
-
-					if (spr->horizontalFlip)
-					{
-						newSrcX = (u32)frmRc.x + ((spr->rect.width - 1) - ((u32)srcx + (u32)rcx));
-					}
-
-					if (spr->verticalFlip)
-					{
-						newSrcY = (u32)frmRc.y + ((spr->rect.width - 1) - (srcy + (u32)rcy));
-					}
-				}
-
-				auto px = spr->spriteResource->image->getPixelAddr(newSrcX, newSrcY);
-
-				if (!spr->horizontalFlip && !spr->verticalFlip)
-				{
-					pixels[i++] = px[3];
-				}
-				else
-				{
-					int newX = x, newY = y;
-
-					if (spr->horizontalFlip)
-						newX = localRc.width - 1 - x;
-
-					if (spr->verticalFlip)
-						newY = localRc.height - 1 - y;
-
-					offsLocalRc = newY * localRc.width + newX;
-					pixels[offsLocalRc] = px[3];
-				}
-
-				srcx += stepX;
+				outCollisionCenter = partRc.center();
+				return true;
 			}
-
-			srcy += stepY;
-		}
-
-		return pixels;
-	};
-
-	auto r1 = Rect(partRc.x - rect.x, partRc.y - rect.y, partRc.width, partRc.height);
-	auto r2 = Rect(partRc.x - other->rect.x, partRc.y - other->rect.y, partRc.width, partRc.height);
-	r1.x = floorf(r1.x);
-	r1.y = floorf(r1.y);
-	r1.width = floorf(r1.width);
-	r1.height = floorf(r1.height);
-	r2.x = floorf(r2.x);
-	r2.y = floorf(r2.y);
-	r2.width = floorf(r2.width);
-	r2.height = floorf(r2.height);
-
-	std::vector<u8> pixels1 = getRectPixels(this, r1);
-	std::vector<u8> pixels2 = getRectPixels(other, r2);
-
-	for (int i = 0; i < pixels1.size(); i++)
-	{
-		if (pixels1[i] != 0 && pixels2[i] != 0)
-		{
-			outCollisionCenter = partRc.center();
-			return true;
 		}
 	}
 

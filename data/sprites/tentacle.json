@@ -1,0 +1,39 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations":
+  {
+    "default":
+    {
+      "start": 0,
+      "frameCount": 1,
+      "type": "Normal",
+      "fps": 0,
+      "repeat": 0
+    },
+    "base":
+    {
+      "start": 0,
+      "frameCount": 1,
+      "type": "Normal",
+      "fps": 0,
+      "repeat": 0
+    },
+    "mid":
+    {
+      "start": 1,
+      "frameCount": 1,
+      "type": "Normal",
+      "fps": 0,
+      "repeat": 0
+    },
+    "tip":
+    {
+      "start": 2,
+      "frameCount": 1,
+      "type": "Normal",
+      "fps": 0,
+      "repeat": 0
+    }
+  }
+}

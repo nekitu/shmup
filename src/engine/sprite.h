@@ -2,6 +2,7 @@
 #include <string>
 #include "types.h"
 #include "vec2.h"
+#include "transform.h"
 #include "resources/sprite_resource.h"
 #include "color.h"
 
@@ -12,11 +13,23 @@ struct Sprite
 	std::string name;
 	struct SpriteResource* spriteResource = nullptr;
 	struct Unit* unit = nullptr;
+	struct Sprite* parent = nullptr;
+	std::string parentName;
+	std::vector<struct Sprite*> children;
 	Vec2 position;
 	Vec2 scale = { 1.0f, 1.0f }; // scale is positive only, use flip to mirror sprite
+	Vec2 pivot = { 0.5f, 0.5f }; // normalized pivot inside the frame, (0.5, 0.5) is center
 	bool verticalFlip = false;
 	bool horizontalFlip = false;
 	f32 rotation = 0;
+	Mat2x3 worldMatrix;
+	Mat2x3 inverseWorldMatrix;
+	Vec2 worldPosition;
+	f32 worldRotation = 0;
+	Vec2 worldScale = { 1.0f, 1.0f };
+	Vec2 worldQuad[4];
+	Vec2 screenQuad[4];
+	Vec2 shadowQuad[4];
 	Rect localRect;
 	Rect rect;
 	Rect uvRect;
@@ -60,6 +73,12 @@ struct Sprite
 	void copyFrom(Sprite* other);
 	void initializeFrom(struct SpriteInstanceResource* res);
 	void initializeFromSpriteResource(struct SpriteResource* res);
+	void updateWorldTransform(const Mat2x3& parentWorld);
+	void computeScreenRects();
+	Vec2 getPivotOffset() const;
+	Vec2 localToWorld(const Vec2& localPoint) const;
+	Vec2 worldToLocal(const Vec2& worldPoint) const;
+	bool isOpaqueAtWorld(const Vec2& worldPoint) const;
 	void update(struct Game* game);
 	void renderBox(struct Graphics* gfx);
 	void renderShadow(struct Graphics* gfx);

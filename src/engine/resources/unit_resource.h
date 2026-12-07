@@ -25,9 +25,11 @@ struct SpriteInstanceResource
 {
 	struct SpriteResource* spriteResource = nullptr;
 	std::string name;
+	std::string parentName;
 	std::string animationName = "default";
 	Vec2 position;
 	Vec2 scale = { 1.0f, 1.0f };
+	Vec2 pivot = { 0.5f, 0.5f };
 	bool verticalFlip = false;
 	bool horizontalFlip = false;
 	f32 rotation = 0;

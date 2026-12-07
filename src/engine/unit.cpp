@@ -49,8 +49,10 @@ void Unit::reset()
 	controllers.clear();
 	spriteAnimations.clear();
 	sprites.clear();
+	renderSprites.clear();
 	weapons.clear();
 	triggeredStages.clear();
+	deleteSpritesQueue.clear();
 	root = nullptr;
 	currentStage = nullptr;
 	unitResource = nullptr;
@@ -125,6 +127,18 @@ void Unit::copyFrom(Unit* other)
 		root->verticalFlip = other->root->verticalFlip;
 		root->horizontalFlip = other->root->horizontalFlip;
 	}
+
+	for (auto& otherSpr : other->sprites)
+	{
+		Sprite* spr = spriteMap[otherSpr];
+
+		spr->parent = otherSpr->parent ? spriteMap[otherSpr->parent] : nullptr;
+	}
+
+	if (root)
+		root->parent = nullptr;
+
+	buildSpriteHierarchy();
 
 	// copy sprite animations
 	for (auto& spriteAnim : other->spriteAnimations)
@@ -224,6 +238,54 @@ void Unit::initializeFrom(UnitResource* res)
 		root = sprites[0];
 	}
 
+	for (auto& iter : res->sprites)
+	{
+		SpriteInstanceResource* sprRes = iter.second;
+		Sprite* spr = spriteMap[sprRes];
+
+		if (spr == root)
+		{
+			spr->parent = nullptr;
+			continue;
+		}
+
+		Sprite* parent = nullptr;
+
+		if (!sprRes->parentName.empty())
+		{
+			auto parentIter = res->sprites.find(sprRes->parentName);
+
+			if (parentIter != res->sprites.end())
+			{
+				parent = spriteMap[parentIter->second];
+			}
+			else
+			{
+				LOG_WARN("Sprite '{}' parent '{}' not found in unit '{}'", spr->name, sprRes->parentName, name);
+				parent = root;
+				spr->parentName.clear();
+			}
+		}
+		else if (sprRes->relativeToRoot)
+		{
+			parent = root;
+		}
+
+		if (parent == spr)
+		{
+			LOG_WARN("Sprite '{}' cannot be parent of itself in unit '{}'", spr->name, name);
+			parent = root;
+			spr->parentName.clear();
+		}
+
+		spr->parent = parent;
+	}
+
+	if (root)
+		root->parent = nullptr;
+
+	buildSpriteHierarchy();
+
 	// copy sprite animations
 	for (auto& spriteIter : res->sprites)
 	{
@@ -292,6 +354,129 @@ void Unit::initializeFrom(UnitResource* res)
 	}
 }
 
+void Unit::buildSpriteHierarchy()
+{
+	renderSprites.clear();
+
+	for (auto& spr : sprites)
+	{
+		spr->children.clear();
+	}
+
+	if (root)
+	{
+		root->children.clear();
+		root->parent = nullptr;
+	}
+
+	for (auto& spr : sprites)
+	{
+		if (spr == root)
+		{
+			spr->parent = nullptr;
+			continue;
+		}
+
+		if (spr->parent)
+		{
+			spr->parent->children.push_back(spr);
+		}
+	}
+
+	auto orderSort = [](const Sprite* a, const Sprite* b) { return a->orderIndex < b->orderIndex; };
+	std::vector<Sprite*> topLevel;
+
+	for (auto& spr : sprites)
+	{
+		if (!spr->parent)
+			topLevel.push_back(spr);
+	}
+
+	bool rootInSprites = std::find(sprites.begin(), sprites.end(), root) != sprites.end();
+
+	if (root && !rootInSprites)
+	{
+		topLevel.push_back(root);
+	}
+
+	std::sort(topLevel.begin(), topLevel.end(), orderSort);
+
+	for (auto& rootSpr : topLevel)
+	{
+		std::vector<Sprite*> stack;
+
+		stack.push_back(rootSpr);
+
+		while (!stack.empty())
+		{
+			Sprite* spr = stack.back();
+
+			stack.pop_back();
+			renderSprites.push_back(spr);
+			std::sort(spr->children.begin(), spr->children.end(), orderSort);
+
+			for (auto iter = spr->children.rbegin(); iter != spr->children.rend(); ++iter)
+			{
+				stack.push_back(*iter);
+			}
+		}
+	}
+}
+
+void Unit::updateTransforms()
+{
+	refreshSpriteParents();
+
+	bool rootInSprites = std::find(sprites.begin(), sprites.end(), root) != sprites.end();
+
+	for (auto& spr : sprites)
+	{
+		if (!spr->parent)
+			updateSpriteTransforms(spr);
+	}
+
+	if (root && !rootInSprites)
+	{
+		updateSpriteTransforms(root);
+	}
+}
+
+void Unit::refreshSpriteParents()
+{
+	bool hierarchyChanged = false;
+
+	for (auto& spr : sprites)
+	{
+		if (spr == root || !spr->parentName.empty())
+			continue;
+
+		Sprite* parent = spr->relativeToRoot ? root : nullptr;
+
+		if (spr->parent != parent)
+		{
+			spr->parent = parent;
+			hierarchyChanged = true;
+		}
+	}
+
+	if (hierarchyChanged)
+		buildSpriteHierarchy();
+}
+
+void Unit::updateSpriteTransforms(Sprite* sprite)
+{
+	Mat2x3 parentWorld = sprite->parent ? sprite->parent->worldMatrix : Mat2x3::identity();
+
+	sprite->unit = this;
+	sprite->updateWorldTransform(parentWorld);
+	sprite->computeScreenRects();
+
+	for (auto& child : sprite->children)
+	{
+		updateSpriteTransforms(child);
+	}
+}
+
 void Unit::load(TilemapObject& object)
 {
 	name = object.name;
@@ -301,6 +486,7 @@ void Unit::load(TilemapObject& object)
 	speed = atof(object.properties["speed"].c_str());
 	if (!root) root = new Sprite();
 	if (root) root->position = object.position;
+	buildSpriteHierarchy();
 	stageIndex = 0;
 }
 
@@ -357,14 +543,16 @@ void Unit::update(Game* game)
 		CALL_LUA_FUNC2(ctrl.second, "onUpdate");
 	}
 
-	for (auto& wp : weapons)
-	{
-		wp.second->update(game);
-	}
-
 	for (auto& spr : sprites)
 	{
 		spr->update(game);
+	}
+
+	updateTransforms();
+
+	for (auto& wp : weapons)
+	{
+		wp.second->update(game);
 	}
 
 	computeBoundingBox();
@@ -404,6 +592,8 @@ void Unit::update(Game* game)
 
 		age += deltaTime;
 	}
+
+	deleteQueuedSprites();
 
 	//TODO: call as fixed step/fps ?
 	// maybe also have a onFixedUpdate like in Unity
@@ -447,129 +637,33 @@ void Unit::setAnimation(const std::string& animName)
 
 void Unit::computeBoundingBox()
 {
+	boundingBox.set(0, 0, 0, 0);
+
 	if (root)
 	{
 		if (root->spriteResource)
 		{
-			if (root->rotation != 0)
-			{
-				boundingBox.width = root->spriteResource->frameWidth * root->scale.x;
-				boundingBox.height = root->spriteResource->frameHeight * root->scale.y;
-				boundingBox.x = root->position.x - boundingBox.width / 2;
-				boundingBox.y = root->position.y - boundingBox.height / 2;
-
-				Vec2 v0(boundingBox.topLeft());
-				Vec2 v1(boundingBox.topRight());
-				Vec2 v2(boundingBox.bottomRight());
-				Vec2 v3(boundingBox.bottomLeft());
-
-				Vec2 center = boundingBox.center();
-				auto angle = deg2rad(root->rotation);
-
-				v0.rotateAround(center, angle);
-				v1.rotateAround(center, angle);
-				v2.rotateAround(center, angle);
-				v3.rotateAround(center, angle);
-
-				boundingBox.set(center.x, center.y, 0, 0);
-				boundingBox.add(v0);
-				boundingBox.add(v1);
-				boundingBox.add(v2);
-				boundingBox.add(v3);
-			}
-			else
-			{
-				boundingBox.width = root->spriteResource->frameWidth * root->scale.x;
-				boundingBox.height = root->spriteResource->frameHeight * root->scale.y;
-				boundingBox.x = root->position.x - boundingBox.width / 2;
-				boundingBox.y = root->position.y - boundingBox.height / 2;
-			}
+			boundingBox = root->rect;
 		}
 		else
 		{
 			boundingBox.setPosition(root->position);
 			boundingBox.setSize(root->scale);
+			boundingBox = Game::instance->worldToScreen(boundingBox, layerIndex);
 		}
 
-		root->localRect = boundingBox;
-		boundingBox = Game::instance->worldToScreen(boundingBox, layerIndex);
-		root->rect = boundingBox;
-		root->rect.x = roundf(root->rect.x);
-		root->rect.y = roundf(root->rect.y);
-		root->rect.width = roundf(root->rect.width);
-		root->rect.height = roundf(root->rect.height);
-
-		// compute bbox for the rest of the sprites
 		for (auto& spr : sprites)
 		{
-			if (!spr->visible || spr == root) continue;
+			if (!spr->visible || spr == root)
+				continue;
 
-			Vec2 pos;
-
-			// if relative to root sprite
-			if (spr->relativeToRoot)
-			{
-				pos = root->position;
-			}
-
-			pos.x += spr->position.x;
-			pos.y += spr->position.y;
-
-			f32 renderW = spr->spriteResource->frameWidth * spr->scale.x * root->scale.x;
-			f32 renderH = spr->spriteResource->frameHeight * spr->scale.y * root->scale.y;
-
-			pos.x -= renderW / 2.0f;
-			pos.y -= renderH / 2.0f;
-			spr->localRect = Rect(roundf(pos.x), roundf(pos.y), roundf(renderW), roundf(renderH));
-			pos = Game::instance->worldToScreen(pos, layerIndex);
-
-			Rect spriteRc =
-			{
-				roundf(pos.x),
-				roundf(pos.y),
-				roundf(renderW),
-				roundf(renderH)
-			};
-
-			if (spr->rotation != 0)
-			{
-				Vec2 v0(spriteRc.topLeft());
-				Vec2 v1(spriteRc.topRight());
-				Vec2 v2(spriteRc.bottomRight());
-				Vec2 v3(spriteRc.bottomLeft());
-
-				Vec2 center = spriteRc.center();
-				auto angle = deg2rad(spr->rotation);
-
-				v0.rotateAround(center, angle);
-				v1.rotateAround(center, angle);
-				v2.rotateAround(center, angle);
-				v3.rotateAround(center, angle);
-
-				spr->rect = Rect(center.x, center.y, 0, 0);
-				spr->rect.add(v0);
-				spr->rect.add(v1);
-				spr->rect.add(v2);
-				spr->rect.add(v3);
-
-				boundingBox.add(v0);
-				boundingBox.add(v1);
-				boundingBox.add(v2);
-				boundingBox.add(v3);
-			}
-			else
-			{
-				boundingBox.add(spriteRc);
-				spr->rect = spriteRc;
-			}
+			boundingBox.add(spr->rect);
 		}
 	}
 	else
 	{
-		boundingBox.set(0, 0, 0, 0);
 		boundingBox = Game::instance->worldToScreen(boundingBox, layerIndex);
-
-	 }
+	}
 
 	boundingBox.x = roundf(boundingBox.x);
 	boundingBox.y = roundf(boundingBox.y);
@@ -596,13 +690,13 @@ void Unit::render(Graphics* gfx)
 
 	// draw shadows first
 	if (shadow && gfx->shadowToggle)
-	for (auto& spr : sprites)
+	for (auto& spr : renderSprites)
 	{
 		spr->renderShadow(gfx);
 	}
 
 	// draw color sprites
-	for (auto& spr : sprites)
+	for (auto& spr : renderSprites)
 	{
 		spr->render(gfx);
 	}
@@ -612,7 +706,7 @@ void Unit::render(Graphics* gfx)
 		weapon.second->render(gfx);
 	}
 
-	for (auto& spr : sprites)
+	for (auto& spr : renderSprites)
 	{
 		if (spr->selected)
 		{
@@ -663,6 +757,9 @@ bool Unit::checkPixelCollision(struct Unit* other, std::vector<SpriteCollision>&
 
 void Unit::deleteSprite(struct Sprite* spr)
 {
+	if (!spr)
+		return;
+
 	if (spr == root)
 	{
 		LOG_DEBUG("Cannot delete root sprite of unit {}", name);
@@ -671,12 +768,35 @@ void Unit::deleteSprite(struct Sprite* spr)
 
 	auto iter = std::find(sprites.begin(), sprites.end(), spr);
 
-	if (iter != sprites.end())
+	if (iter == sprites.end())
+		return;
+
+	std::vector<Sprite*> children = spr->children;
+
+	for (auto& child : children)
 	{
-		removeSpriteAnimations(spr);
-		delete spr;
-		sprites.erase(iter);
+		deleteSprite(child);
 	}
+
+	if (spr->parent)
+	{
+		auto& siblings = spr->parent->children;
+		auto childIter = std::find(siblings.begin(), siblings.end(), spr);
+
+		if (childIter != siblings.end())
+			siblings.erase(childIter);
+	}
+
+	removeSpriteAnimations(spr);
+	sprites.erase(iter);
+
+	auto renderIter = std::find(renderSprites.begin(), renderSprites.end(), spr);
+
+	if (renderIter != renderSprites.end())
+		renderSprites.erase(renderIter);
+
+	delete spr;
+	buildSpriteHierarchy();
 }
 
 void Unit::deleteSprite(const std::string& sname)
@@ -696,12 +816,15 @@ void Unit::queueDeleteSprite(Sprite* what)
 
 void Unit::deleteQueuedSprites()
 {
-	for (auto& spr : deleteSpritesQueue)
-	{
-		deleteSprite(spr);
-	}
+	auto queue = deleteSpritesQueue;
 
 	deleteSpritesQueue.clear();
+
+	for (auto& spr : queue)
+	{
+		if (std::find(sprites.begin(), sprites.end(), spr) != sprites.end())
+			deleteSprite(spr);
+	}
 }
 
 void Unit::replaceSprite(const std::string& what, const std::string& with)
