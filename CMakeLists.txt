@@ -10,7 +10,7 @@ if(WIN32)
 endif(WIN32)
 
 if(LINUX)
-      link_libraries("X11 `pkg-config --libs gtk+-3.0`"
+      link_libraries("X11"
       "Xi" "dl" "pthread" "Xext" "GL" "GLU")
 endif(LINUX)
 
