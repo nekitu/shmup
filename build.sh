@@ -1,5 +1,5 @@
 #!/bin/bash
 
 cd build
-make config=Release
+make -j"$(nproc)" config=Release
 cd ..
