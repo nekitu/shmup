@@ -1,5 +1,5 @@
 # to the root binary directory of the project as ${HELLO_BINARY_DIR}.
-cmake_minimum_required(VERSION 3.0.0)
+cmake_minimum_required(VERSION 3.5.0)
 include(../CMakeUtils.cmake)
 
 add_source_group(src ./ SRCS)
