@@ -6,7 +6,12 @@ int main(int argc, char** args)
 	engine::Game game;
 
 	game.loadConfig();
-	game.initialize();
+
+	if (!game.initialize())
+	{
+		return 1;
+	}
+
 	game.mainLoop();
 
 	return 0;

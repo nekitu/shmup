@@ -6,7 +6,7 @@ namespace engine
 {
 bool Sound::play(int loops)
 {
-	if (!soundResource)
+	if (!soundResource || !soundResource->wave)
 		return false;
 
 	if (Mix_PlayChannel((int)channel, soundResource->wave, loops) == -1)

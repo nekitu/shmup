@@ -8,6 +8,9 @@ namespace engine
 {
 bool Music::play()
 {
+	if (!musicResource || !musicResource->music)
+		return false;
+
 	if (Mix_PlayingMusic())
 		return false;
 
@@ -38,7 +41,7 @@ void Music::changeMusic(const std::string& path, i32 newFadeOutMsec, i32 newFade
 
 void Music::update()
 {
-	if (Mix_FadingMusic() != MIX_NO_FADING || !newMusicResource)
+	if (Mix_FadingMusic() != MIX_NO_FADING || !newMusicResource || !newMusicResource->music)
 		return;
 
 	Mix_FadeInMusic(newMusicResource->music, 0, fadeInMsec);

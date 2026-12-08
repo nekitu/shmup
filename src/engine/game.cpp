@@ -145,12 +145,18 @@ bool Game::initialize()
 
 	SDL_SetMainReady();
 
-	int err = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC | SDL_INIT_GAMECONTROLLER | SDL_INIT_AUDIO);
+	int err = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC | SDL_INIT_GAMECONTROLLER);
 
 	if (err != 0)
 	{
 		LOG_ERROR("SDL initialize error: {}", SDL_GetError());
 		return false;
+	}
+
+	// audio is optional, a machine without a sound device can still run the game
+	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+	{
+		LOG_WARN("SDL audio initialize error: {}", SDL_GetError());
 	}
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -202,9 +208,8 @@ bool Game::initialize()
 	int flags = MIX_INIT_OGG | MIX_INIT_MP3;
 
 	if (flags != (result = Mix_Init(flags))) {
-		LOG_ERROR("Could not initialize mixer (result: {} flags {})", result, flags);
-		LOG_ERROR("Mix_Init: {}", Mix_GetError());
-		exit(1);
+		LOG_WARN("Could not initialize mixer (result: {} flags {})", result, flags);
+		LOG_WARN("Mix_Init: {}", Mix_GetError());
 	}
 	else
 	{
@@ -282,6 +287,7 @@ bool Game::initializeAudio()
 	// initialize SDL_mixer
 	if (Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, 4096) == -1)
 	{
+		LOG_WARN("Audio device unavailable: {}", Mix_GetError());
 		return false;
 	}
 
