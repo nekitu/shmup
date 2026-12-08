@@ -129,8 +129,16 @@ bool SpriteResource::load(Json::Value& json)
 		if (mustCompile)
 		{
 			LOG_INFO("Asset {} changed, recompiling...", asset);
-			system((std::string("psd2sheet ") + asset + " " + Game::makeFullDataPath(imagePath)).c_str());
-			std::filesystem::last_write_time(Game::makeFullDataPath(imagePath), timeAsset);
+			int result = system((std::string("psd2sheet ") + asset + " " + Game::makeFullDataPath(imagePath)).c_str());
+
+			if (result == 0)
+			{
+				std::filesystem::last_write_time(Game::makeFullDataPath(imagePath), timeAsset);
+			}
+			else
+			{
+				LOG_ERROR("Failed to recompile asset '{}'", asset);
+			}
 		}
 	}
 

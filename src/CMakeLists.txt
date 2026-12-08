@@ -37,7 +37,8 @@ pkg_check_modules(GTK "gtk+-3.0")
 target_link_libraries(shmup ${GTK_LIBRARIES})
 add_definitions(${GTK_CFLAGS} ${GTK_CFLAGS_OTHER} -DMAKE_LIB)
 
-target_compile_options(shmup PRIVATE -Werror=return-type -std=c++17 -lstdc++fs)
+target_compile_options(shmup PRIVATE -Werror=return-type)
+target_link_libraries(shmup stdc++fs)
 
 if(CMAKE_BUILD_TYPE MATCHES Debug)
 	target_link_libraries(shmup libSDL2-2.0d.so libSDL2_mixer-2.0d.so libGLEWd.a libjsoncpp.a libGL.so libspdlogd.so)

@@ -51,65 +51,7 @@ struct ScriptClassInstance : ScriptClassInstanceBase
 
 	ScriptClassInstance(T* obj) { object = obj; }
 
-	bool createInstance() override
-	{
-		if (!script)
-		{
-			LOG_ERROR("No script associated with this class instance");
-			return false;
-		}
-
-		if (script->code.empty())
-		{
-			LOG_WARN("No code in: '{}'", script->path);
-			return false;
-		}
-
-		auto res = luaL_loadstring(getLuaState(), script->code.c_str());
-
-		if (res != 0)
-		{
-			std::string str = lua_tostring(getLuaState(), -1);
-			replaceAll(str, "\r", " ");
-			LOG_ERROR("createClassInstance: Lua error: {}", str);
-			return false;
-		}
-
-		auto result = lua_pcall(getLuaState(), 0, LUA_MULTRET, 0);
-
-		if (result)
-		{
-			std::string str = lua_tostring(getLuaState(), -1);
-			replaceAll(str, "\r", " ");
-			LOG_ERROR("createClassInstance: Lua error: {}", str);
-			return false;
-		}
-
-		auto cfunc = LuaIntf::LuaRef::popFromStack(getLuaState());
-
-		if (cfunc.isFunction())
-		{
-			try
-			{
-				classInstance = cfunc.call<LuaIntf::LuaRef>(object);
-			}
-			catch (LuaIntf::LuaException e)
-			{
-				std::string str = e.what();
-				replaceAll(str, "\r", " ");
-				LOG_ERROR("Lua Error in {}: {}", script->path, str);
-			}
-		}
-		else
-		{
-			LOG_ERROR("Lua: Please return class table in '{}'", script->path);
-			return false;
-		}
-
-		//LOG_INFO("Lua: Created class instance for {}'", script->path);
-
-		return true;
-	}
+	bool createInstance() override;
 };
 
 struct ScriptResource : Resource
@@ -137,5 +79,66 @@ struct ScriptResource : Resource
 		return classInst;
 	}
 };
+
+template<typename T>
+bool ScriptClassInstance<T>::createInstance()
+{
+	if (!script)
+	{
+		LOG_ERROR("No script associated with this class instance");
+		return false;
+	}
+
+	if (script->code.empty())
+	{
+		LOG_WARN("No code in: '{}'", script->path);
+		return false;
+	}
+
+	auto res = luaL_loadstring(getLuaState(), script->code.c_str());
+
+	if (res != 0)
+	{
+		std::string str = lua_tostring(getLuaState(), -1);
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("createClassInstance: Lua error: {}", str);
+		return false;
+	}
+
+	auto result = lua_pcall(getLuaState(), 0, LUA_MULTRET, 0);
+
+	if (result)
+	{
+		std::string str = lua_tostring(getLuaState(), -1);
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("createClassInstance: Lua error: {}", str);
+		return false;
+	}
+
+	auto cfunc = LuaIntf::LuaRef::popFromStack(getLuaState());
+
+	if (cfunc.isFunction())
+	{
+		try
+		{
+			classInstance = cfunc.call<LuaIntf::LuaRef>(object);
+		}
+		catch (LuaIntf::LuaException e)
+		{
+			std::string str = e.what();
+			replaceAll(str, "\r", " ");
+			LOG_ERROR("Lua Error in {}: {}", script->path, str);
+		}
+	}
+	else
+	{
+		LOG_ERROR("Lua: Please return class table in '{}'", script->path);
+		return false;
+	}
+
+	//LOG_INFO("Lua: Created class instance for {}'", script->path);
+
+	return true;
+}
 
 }

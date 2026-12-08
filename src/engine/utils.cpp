@@ -126,7 +126,7 @@ bool loadJson(const std::string& absPath, Json::Value& root)
 
 	if (!ok)
 	{
-		LOG_ERROR("JSON error in '{}' {}", absPath, reader.getFormatedErrorMessages());
+		LOG_ERROR("JSON error in '{}' {}", absPath, reader.getFormattedErrorMessages());
 		return false;
 	}
 

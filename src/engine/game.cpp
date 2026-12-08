@@ -29,7 +29,14 @@
 #include "tilemap_layer.h"
 #include <filesystem>
 #define STB_IMAGE_IMPLEMENTATION
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
 #include "stb_image.h"
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 #include "particle_system.h"
 
 namespace engine
@@ -185,7 +192,7 @@ bool Game::initialize()
 
 	if (errGlew != GLEW_OK)
 	{
-		LOG_ERROR("Cannot initialize GLEW. Error: {}", glewGetErrorString(errGlew));
+		LOG_ERROR("Cannot initialize GLEW. Error: {}", reinterpret_cast<const char*>(glewGetErrorString(errGlew)));
 		return false;
 	}
 
@@ -1232,7 +1239,7 @@ bool Game::changeMapByIndex(i32 index)
 				{
 					auto unitPath = obj.properties["unit"];
 					//TODO: use fs lexical
-					replaceAll(unitPath, "\/", "/");
+					replaceAll(unitPath, "\\/", "/");
 					replaceAll(unitPath, "\"", "");
 					Unit* unit = createUnit(resourceLoader->loadUnit(unitPath));
 

@@ -332,7 +332,7 @@ void Graphics::setupRenderTargetRendering()
 
 void Graphics::endFrame()
 {
-	#define OGL_VBUFFER_OFFSET(i) ((void*)(i))
+	#define OGL_VBUFFER_OFFSET(i) ((void*)(intptr_t)(i))
 
 	commitRenderState();
 	glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer->vbHandle);
