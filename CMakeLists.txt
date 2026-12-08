@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.5.0)
+cmake_minimum_required(VERSION 3.10)
 project(shmup)
 
 set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS}")
@@ -39,5 +39,10 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC" )
 
 link_directories(${CMAKE_BINARY_DIR}/lib ${CMAKE_BINARY_DIR}/../bin)
 
+# bundled third-party projects may still declare minimums below what modern
+# CMake supports, so raise the policy floor just for them
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 add_subdirectory(libs)
+unset(CMAKE_POLICY_VERSION_MINIMUM)
+
 add_subdirectory(src)
