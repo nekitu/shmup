@@ -21,6 +21,10 @@ if(WIN32)
 	add_definitions(-DPLATFORM_WIN)
 	add_definitions(/W0)
 	add_definitions(/MP8)
+
+	if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		add_definitions(/showFilenames)
+	endif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif(WIN32)
 
 macro(add_source_group FILTER_NAME SOURCE_PATH TARGET_LIST)
