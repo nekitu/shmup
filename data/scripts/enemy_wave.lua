@@ -11,6 +11,8 @@ function C:init(unit)
 end
 
 function C:onUpdate()
+  if not self.unit.appeared then return end
+
   self.activeTimer = self.activeTimer + game.deltaTime
   self.spawnTimer = self.spawnTimer + game.deltaTime
   if self.activeTimer >= self.activeTime then self.unit.deleteMeNow = true end

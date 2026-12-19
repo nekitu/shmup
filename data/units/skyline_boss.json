@@ -1,0 +1,71 @@
+{
+  "name": "SkylineBoss",
+  "type": "Enemy",
+  "speed": 0.0,
+  "autoDeleteType": "None",
+  "script": "scripts/skyline_boss",
+  "root": "body",
+  "parameters":
+  {
+    "targetY": 112,
+    "swayWidth": 44,
+    "swayHeight": 4,
+    "swaySpeed": 1.2,
+    "phase2SpeedScale": 1.6,
+    "entryTime": 1.6,
+    "resumeCameraSpeed": 30
+  },
+  "stages":
+  [
+    {
+      "name": "stage0",
+      "triggerOnHealth": 100
+    },
+    {
+      "name": "stage1",
+      "triggerOnHealth": 50
+    },
+    {
+      "name": "stage2",
+      "triggerOnHealth": 0
+    }
+  ],
+  "sprites":
+  [
+    {
+      "name": "body",
+      "sprite": "sprites/boss",
+      "position": "0 0",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 500,
+      "collide": true,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "gunLeft":
+        {
+          "position": "-44 36",
+          "weapon": "weapons/boss",
+          "active": false,
+          "autoFire": true
+        },
+        "gunRight":
+        {
+          "position": "44 36",
+          "weapon": "weapons/boss",
+          "active": false,
+          "autoFire": true
+        },
+        "gunSpiral":
+        {
+          "position": "0 10",
+          "weapon": "weapons/boss2",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    }
+  ]
+}

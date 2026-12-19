@@ -1,0 +1,31 @@
+{
+  "name": "WaveCarrierDive",
+  "type": "Enemy",
+  "speed": 0.0,
+  "collide": false,
+  "autoDeleteType": "None",
+  "script": "scripts/enemy_wave",
+  "root": "body",
+  "parameters":
+  {
+    "mover": "scripts/controllers/line_mover",
+    "activeTime": 4.0,
+    "spawnDelay": 0.65,
+    "spawnUnit": "units/gun_turret",
+    "lineDirection": "0.4 1"
+  },
+  "sprites":
+  [
+    {
+      "name": "body",
+      "sprite": "sprites/enemy",
+      "position": "0 0",
+      "scale": "0.38 0.38",
+      "rotation": 0,
+      "health": 1000,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1"
+    }
+  ]
+}

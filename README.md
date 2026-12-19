@@ -16,7 +16,7 @@ Donations on PayPal:
 
 ## PREREQUISITES
 **Windows:**
-	Microsoft Visual Studio 2019+
+	Microsoft Visual Studio 2022 or 2026
 
 **Linux:**
 g++
@@ -29,8 +29,8 @@ For SDL to be built with audio:
 	
 ## BUILDING
 **Windows:**
-- Execute: ```generate.bat```
-- Open and compile: ```build_win/game.sln```
+- Execute: ```generate.cmd```
+- Open and compile: ```build/shmup.sln```
 - Run generated files from ```./bin``` folder
 
 **Linux:**

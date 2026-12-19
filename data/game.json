@@ -29,6 +29,10 @@
   "tilemaps":
   [
     {
+      "title": "Skyline Assault",
+      "path": "tilemaps/level1"
+    },
+    {
       "title": "Intro",
       "path": "tilemaps/test"
     },
