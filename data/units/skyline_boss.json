@@ -46,21 +46,21 @@
       {
         "gunLeft":
         {
-          "position": "-44 36",
+          "position": "-38 0",
           "weapon": "weapons/boss",
           "active": false,
           "autoFire": true
         },
         "gunRight":
         {
-          "position": "44 36",
+          "position": "38 0",
           "weapon": "weapons/boss",
           "active": false,
           "autoFire": true
         },
         "gunSpiral":
         {
-          "position": "0 10",
+          "position": "0 8",
           "weapon": "weapons/boss2",
           "active": false,
           "autoFire": true
