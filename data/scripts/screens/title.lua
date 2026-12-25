@@ -14,6 +14,7 @@ local y = 20
 
 function C:onAfterRenderUnit(unit)
   if unit.name ~= "bg" then return end
+  if not self.palette then return end
   self.palette:setColor(253, Color(self.c, self.c, self.c, self.c))
   self.c = self.c + game.deltaTime/3
   --pan.x = pan.x + math.sin(self.c*5)/2
@@ -109,7 +110,7 @@ function C:onActivate()
   self.lavaSpr = game:loadSprite("sprites/lava")
   self.iceSpr = game:loadSprite("sprites/ice")
   self.palette = gfx:createUserPalette()
-  self.palette:copyFromSprite(self.titleSpr)
+  if self.palette then self.palette:copyFromSprite(self.titleSpr) end
   --game:changeMusic("music/Retribution.ogg")
 end
 
@@ -118,7 +119,10 @@ function C:onDeactivate()
 end
 
 function C:onSerialize(data)
-  gfx:freeUserPalette(self.palette)
+  if self.palette then
+    gfx:freeUserPalette(self.palette)
+    self.palette = nil
+  end
   data.c = self.c
   data.offs = offs
   data.loffs = loffs
@@ -133,7 +137,7 @@ function C:onDeserialize(data)
   self.lavaSpr = game:loadSprite("sprites/lava")
   self.iceSpr = game:loadSprite("sprites/ice")
   self.palette = gfx:createUserPalette()
-  self.palette:copyFromSprite(self.titleSpr)
+  if self.palette then self.palette:copyFromSprite(self.titleSpr) end
   self.c = data.c
   offs = data.offs
   loffs = data.loffs

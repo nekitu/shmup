@@ -1,0 +1,1002 @@
+{
+	"fonts":
+	{
+		"normal": { "file": "fonts/Inter-Regular.ttf", "size": 12 },
+		"normal-unicode": { "file": "fonts/Inter-Regular.ttf", "size": 12 },
+		"normal-bold": { "file": "fonts/Inter-Bold.ttf", "size": 12 },
+		"normal-italic": { "file": "fonts/Roboto-Italic.ttf", "size": 12 },
+		"code-normal": { "file": "fonts/JetBrainsMono-Regular.ttf", "size": 26 },
+		"markdown-code": { "file": "fonts/JetBrainsMono-Regular.ttf", "size": 12 },
+		"medium": { "file": "fonts/Inter-Regular.ttf", "size": 13 },
+		"medium-bold": { "file": "fonts/Inter-Bold.ttf", "size": 13 },
+		"medium-italic": { "file": "fonts/Roboto-Italic.ttf", "size": 13 },
+		"small": { "file": "fonts/Inter-Regular.ttf", "size": 8 },
+		"small-bold": { "file": "fonts/Inter-Bold.ttf", "size": 8 },
+		"small-italic": { "file": "fonts/Roboto-Italic.ttf", "size": 8 },
+		"xsmall": { "file": "fonts/Inter-Regular.ttf", "size": 6 },
+		"xsmall-bold": { "file": "fonts/Inter-Bold.ttf", "size": 6 },
+		"xsmall-italic": { "file": "fonts/Roboto-Italic.ttf", "size": 6 },
+		"large": { "file": "fonts/Inter-Regular.ttf", "size": 25 },
+		"large-unicode": { "file": "fonts/Inter-Regular.ttf", "size": 25 },
+		"large-bold": { "file": "fonts/Inter-Bold.ttf", "size": 25 },
+		"large-italic": { "file": "fonts/Roboto-Italic.ttf", "size": 25 },
+		"title": { "file": "fonts/Inter-Regular.ttf", "size": 20 },
+		"heading": { "file": "fonts/Inter-Regular.ttf", "size": 14 },
+		"para": { "file": "fonts/Inter-Regular.ttf", "size": 12 },
+		"menu": { "file": "fonts/Inter-Regular.ttf", "size": 15 },
+		"window-tab": { "file": "fonts/Inter-Regular.ttf", "size": 17 }
+	},
+	
+	"settings":
+	{
+		"dockPreviewNativeWindowsColorTint": "200 200 200 255",
+		"dockPreviewInsideWindowsColorTint": "0 150 150 150",
+		"comboSliderOutOfRangeTextColor": "220 80 70 255"
+	},
+
+	"widgets":
+	{
+		"button":
+		{
+			"styles":
+			{
+				"default":
+				{
+					"buttonBody":
+					{
+						"height": 29,
+						"normal": { "image": "default/button_normal", "border": 3, "color": "120 120 120 255", "textColor": "white", "font": "normal" },
+						"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+						"hovered": { "color": "155 200 200 255" },
+						"pressed": { "image": "default/button_pressed", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+						"focused": { "color": "115 115 115 255" }
+					}
+				},
+				"important":
+				{
+					"buttonBody":
+					{
+						"width": 0,
+						"height": 79,
+						"normal": { "image": "default/button_normal", "border": 3, "color": "red", "textColor": "white", "font": "large" },
+						"disabled": { "color": "darkRed", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+						"hovered": { "color": "yellow", "textColor": "white", "font": "large-bold" },
+						"pressed": { "image": "default/button_pressed", "border": 3, "color": "orange", "textColor": "white", "font": "large-italic" },
+						"focused": { "color": "white", "font": "large-bold" }
+					}
+				},
+				"game":
+				{
+					"buttonBody":
+					{
+						"width": 0,
+						"height": 64,
+						"normal": { "image": "common/game_btn", "border": 18, "color": "white", "textColor": "255 245 200 255", "font": "large-bold", "textShadow": { "color": "0 0 0 255", "offsetX": 2, "offsetY": 2 } },
+						"disabled": { "color": "110 110 110 255", "textColor": "180 180 180 255", "font": "large-bold" },
+						"hovered": { "color": "120 180 255 255", "textColor": "white", "font": "large-bold" },
+						"pressed": { "color": "190 180 160 255", "textColor": "255 235 180 255", "font": "large-bold" },
+						"focused": { "color": "255 245 210 255", "textColor": "white", "font": "large-bold" }
+					}
+				}
+			}
+		},
+		"buttonGroup":
+		{
+			"buttonGroupLeftBody":
+			{
+				"height": 29,
+				"labelSideSpacing": "6",
+				"normal": { "image": "default/button_group_left_normal", "border": 5, "color": "90 90 90 255", "textColor": "white", "font": "normal" },
+			"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+			"hovered": { "image": "default/button_group_left_normal", "border": 5, "color": "sky", "textColor": "white" },
+			"pressed": { "image": "default/button_group_left_pressed", "border": 5, "color": "black", "textColor": "white", "font": "normal-bold" },
+			"focused": { "image": "default/button_group_left_normal", "border": 5, "color": "115 115 115 255" }
+		},
+		"buttonGroupMiddleBody":
+		{
+			"height": 29,
+			"normal": { "image": "default/button_group_middle_normal", "border": 1, "color": "90 90 90 255", "textColor": "white", "font": "normal" },
+			"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+			"hovered": { "image": "default/button_group_middle_normal", "border": 1, "color": "sky", "textColor": "white" },
+			"pressed": { "image": "default/button_group_middle_pressed", "border": 1, "color": "black", "textColor": "white", "font": "normal-bold" },
+			"focused": { "image": "default/button_group_middle_normal", "border": 1, "color": "115 115 115 255" }
+		},
+		"buttonGroupRightBody":
+		{
+			"height": 29,
+			"normal": { "image": "default/button_group_right_normal", "border": 5, "color": "90 90 90 255", "textColor": "white", "font": "normal" },
+			"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/button_group_right_normal", "border": 5, "color": "sky", "textColor": "white" },
+				"pressed": { "image": "default/button_group_right_pressed", "border": 5, "color": "black", "textColor": "white", "font": "normal-bold" },
+				"focused": { "image": "default/button_group_right_normal", "border": 5, "color": "115 115 115 255" }
+			}
+		},
+		"imageButton":
+		{
+			"styles":
+			{
+				"default":
+				{
+					"imageButtonBody":
+					{
+						"width": 0,
+						"height": 29,
+						"normal": { "image": "default/button_normal", "border": 3, "color": "115 115 115 255", "textColor": "white", "font": "normal" },
+						"hovered": { "image": "default/button_normal", "border": 3, "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+						"pressed": { "image": "default/button_pressed", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+						"focused": { "image": "default/button_normal", "border": 3, "color": "115 115 115 255", "textColor": "white", "font": "normal" }
+					},
+					"imageButtonDropDownArrow":
+					{
+						"width": 20,
+						"height": 29,
+						"normal": { "image": "default/image_button_arrow_down", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+						"disabled": { "color": "gray", "textColor": "lightGray" },
+						"hovered": { "image": "default/image_button_arrow_down", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+						"pressed": { "image": "default/image_button_arrow_down", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+						"focused": { "image": "default/image_button_arrow_down", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+					}
+				},
+				"important":
+				{
+					"imageButtonBody":
+					{
+						"width": 0,
+						"height": 29,
+						"normal": { "image": "default/button_normal", "border": 3, "color": "blue", "textColor": "white", "font": "normal" },
+						"hovered": { "image": "default/button_normal", "border": 3, "color": "yellow", "textColor": "white", "font": "normal" },
+						"pressed": { "image": "default/button_pressed", "border": 3, "color": "orange", "textColor": "white", "font": "normal" },
+						"focused": { "image": "default/button_normal", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+					}
+				}
+			}
+		},
+		"dropdown":
+		{
+			"dropdownBody":
+			{
+				"height": 29,
+				"normal": { "image": "default/dropdown", "border": 3, "color": "150 150 150 255", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "150 150 150 128", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/dropdown", "border": 3, "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/dropdown", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/dropdown", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"dropdownArrowBox":
+			{
+				"width": 20,
+				"height": 29,
+				"normal": { "image": "default/button_normal", "border": 3, "color": "90 90 90 255" },
+				"disabled": { "color": "gray" },
+				"hovered": { "image": "default/button_normal", "border": 3, "color": "115 115 115 255" },
+				"pressed": { "image": "default/button_pressed", "border": 3, "color": "black" },
+				"focused": { "image": "default/button_normal", "border": 3, "color": "115 115 115 255" }
+			},
+			"dropdownArrow":
+			{
+				"normal": { "image": "default/dropdown_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "gray", "textColor": "lightGray" },
+				"hovered": { "image": "default/dropdown_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/dropdown_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/dropdown_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"dropdownListBody":
+			{
+				"normal": { "image": "default/button_normal", "border": 3, "color": "120 120 120 255" }
+			}
+		},
+		"check":
+		{
+			"checkBody":
+			{
+				"width": 29,
+				"height": 29,
+				"normal": { "image": "default/check_normal", "border": 4, "color": "200 200 200 255", "textColor": "white", "font": "normal" },
+				"disabled": { "image": "default/check_normal", "border": 4, "color": "200 200 200 128", "textColor": "128 128 128 255", "font": "normal", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/check_normal", "border": 4, "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/check_normal", "border": 4, "color": "darkGray", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/check_normal", "border": 4, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"checkMark":
+			{
+				"normal": { "image": "default/check_mark_normal", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"disabled": { "image": "default/check_mark_normal", "border": 3, "color": "darkCyan", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/check_mark_normal", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/check_mark_normal", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/check_mark_normal", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" }
+			},
+			"checkMarkIndeterminate":
+			{
+				"normal": { "image": "default/check_mark_indeterminate", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"disabled": { "image": "default/check_mark_indeterminate", "border": 3, "color": "darkCyan", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/check_mark_indeterminate", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/check_mark_indeterminate", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/check_mark_indeterminate", "border": 3, "color": "cyan", "textColor": "white", "font": "normal" }
+			}
+		},
+		"toggle":
+		{
+			"toggleBody":
+			{
+				"width": 40,
+				"height": 20,
+				"normal": { "color": "120 120 120 255", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "font": "normal", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+				"pressed": { "color": "50 150 150 255", "textColor": "white", "font": "normal" },
+				"focused": { "color": "115 115 115 255", "textColor": "white", "font": "normal" }
+			},
+			"toggleKnob":
+			{
+				"width": 16,
+				"height": 16,
+				"normal": { "color": "200 200 200 255", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "150 150 150 255", "textColor": "white", "font": "normal" },
+				"hovered": { "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"radio":
+		{
+			"radioBody":
+			{
+				"width": 29,
+				"height": 29,
+				"normal": { "image": "default/radio_normal", "border": 7, "color": "200 200 200 255", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "200 200 200 128", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/radio_normal", "border": 7, "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/radio_normal", "border": 7, "color": "darkGray", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/radio_normal", "border": 7, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"radioMark":
+			{
+				"normal": { "image": "default/radio_mark_normal", "border": 1, "color": "cyan", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "darkCyan" },
+				"hovered": { "image": "default/radio_mark_normal", "border": 1, "color": "cyan", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/radio_mark_normal", "border": 1, "color": "cyan", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/radio_mark_normal", "border": 1, "color": "cyan", "textColor": "white", "font": "normal" }
+			}
+		},
+		"line":
+		{
+			"lineBody":
+			{
+				"normal": { "image": "default/line", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},	
+		"label":
+		{
+			"labelBody":
+			{
+				"height": 29,
+				"normal": { "image": "", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } }
+			}
+		},	
+		"expandable":
+		{
+			"expandableBody":
+			{
+				"normal": { "image": "default/expandable", "border": 4, "color": "white", "textColor": "white", "font": "normal-bold" },
+				"disabled": { "color": "gray", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/expandable", "border": 4, "color": "white", "textColor": "orange", "font": "normal-bold" },
+				"pressed": { "image": "default/expandable", "border": 4, "color": "white", "textColor": "white", "font": "normal-bold" },
+				"focused": { "image": "default/expandable", "border": 4, "color": "white", "textColor": "white", "font": "normal-bold" }
+			},
+			"expandableExpandedArrow":
+			{
+				"normal": { "image": "default/expandable_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "gray", "textColor": "gray" },
+				"hovered": { "image": "default/expandable_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/expandable_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/expandable_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"expandableCollapsedArrow":
+			{
+				"normal": { "image": "default/expandable_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "gray", "textColor": "gray" },
+				"hovered": { "image": "default/expandable_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/expandable_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/expandable_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"treeNode":
+		{
+			"treeNodeBody":
+			{
+				"indent": "10",
+				"normal": { "image": "", "border": 0, "color": "0 0 0 0", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "", "border": 0, "color": "0 0 0 0", "textColor": "orange", "font": "normal" },
+				"pressed": { "image": "", "border": 0, "color": "0 0 0 0", "textColor": "blue", "font": "normal" },
+				"focused": { "image": "", "border": 0, "color": "0 0 0 0", "textColor": "orange", "font": "normal" }
+			},
+			"treeNodeExpandedArrow":
+			{
+				"normal": { "image": "default/treenode_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/treenode_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/treenode_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/treenode_expanded_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"treeNodeCollapsedArrow":
+			{
+				"normal": { "image": "default/treenode_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/treenode_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/treenode_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/treenode_collapsed_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},	
+		"textInput":
+		{
+			"textInputBody":
+			{
+				"width": 0,
+				"height": 29,
+				"normal": { "image": "default/text_input_normal", "border": 3, "color": "white", "textColor": "white", "font": "normal-unicode" },
+				"disabled": { "color": "255 255 255 128", "textColor": "255 255 255 200" },
+				"hovered": { "color": "white", "textColor": "white" },
+				"pressed": { "color": "white", "textColor": "white" },
+				"focused": { "image": "default/text_input_focused", "border": 3, "color": "white", "textColor": "white" }
+			},
+			"textInputCaret":
+			{
+				"width": 2,
+				"height": 5,
+				"normal": { "image": "", "border": 0, "color": "sky", "textColor": "white", "font": "normal" }
+			},
+			"textInputSelection":
+			{
+				"width": 0,
+				"height": 32,
+				"normal": { "image": "", "border": 0, "color": "veryDarkCyan", "textColor": "white", "font": "normal" }
+			},
+			"textInputSelectedText":
+			{
+				"normal": { "textColor": "white", "font": "normal-unicode" }
+			},
+			"textInputDefaultText":
+			{
+				"normal": { "textColor": "gray", "font": "normal-unicode" }
+			},
+			"textInputFilterClearImage":
+			{
+				"normal": { "image": "default/clear", "border": 0, "color": "gray", "textColor": "white" },
+				"hovered": { "color": "white" }
+			}
+		},
+		"multilineTextInput":
+		{
+			"multilineTextInputBody":
+			{
+				"normal": { "image": "default/text_input_normal", "border": 3, "color": "white", "textColor": "white", "font": "code-normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"focused": { "image": "default/text_input_focused", "border": 3, "color": "white", "textColor": "white" }
+			},
+			"multilineTextInputLineNumbers":
+			{
+				"width": 30,
+				"normal": { "image": "default/multiline_text_input_linenumbg", "border": 3, "color": "white", "textColor": "white", "font": "code-normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" }
+			},
+			"multilineTextInputCurrentLineHighlight":
+			{
+				"normal": { "image": "", "border": 0, "color": "100 255 255 20", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "100 255 255 5", "textColor": "255 255 255 128" }
+			},
+			"multilineTextInputWordWrap":
+			{
+				"width": 22,
+				"height": 12,
+				"normal": { "image": "default/multiline_text_input_wordwrap", "border": 0, "color": "255 255 255 100", "textColor": "white", "font": "normal" }
+			}
+		},
+		"slider":
+		{
+			"sliderBody":
+			{
+				"height": 20,
+				"normal": { "image": "default/slider", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"hovered": { "image": "default/slider", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/slider", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/slider", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"sliderBodyFilled":
+			{
+				"normal": { "image": "default/slider_filled", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"hovered": { "image": "default/slider_filled", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/slider_filled", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/slider_filled", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"sliderKnob":
+			{
+				"normal": { "image": "default/slider_knob", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"hovered": { "image": "default/slider_knob", "border": 0, "color": "sky", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/slider_knob", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/slider_knob", "border": 0, "color": "sky", "textColor": "white", "font": "normal" }
+			}
+		},
+		"comboSlider":
+		{
+			"comboSliderLeftButton":
+			{
+				"width": 22,
+				"height": 26,
+				"normal": { "image": "default/comboslider_left", "border": 3, "color": "120 120 120 255", "font": "normal" },
+				"disabled": { "color": "120 120 120 155" },
+				"hovered": { "image": "default/comboslider_left", "border": 3, "color": "155 200 200 255", "font": "normal" },
+				"pressed": { "image": "default/comboslider_left", "border": 3, "color": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_left", "border": 3, "color": "115 115 115 255", "font": "normal" }
+			},
+			"comboSliderMiddleButton":
+			{
+				"height": 26,
+				"normal": { "image": "default/comboslider_middle", "border": 3, "color": "120 120 120 255", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "120 120 120 155", "textColor": "lightGray" },
+				"hovered": { "image": "default/comboslider_middle", "border": 3, "color": "155 200 200 255", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/comboslider_middle", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_middle", "border": 3, "color": "115 115 115 255", "textColor": "white", "font": "normal" }
+			},
+			"comboSliderRightButton":
+			{
+				"width": 22,
+				"height": 26,
+				"normal": { "image": "default/comboslider_right", "border": 3, "color": "120 120 120 255", "font": "normal" },
+				"disabled": { "color": "120 120 120 155" },
+				"hovered": { "image": "default/comboslider_right", "border": 3, "color": "155 200 200 255", "font": "normal" },
+				"pressed": { "image": "default/comboslider_right", "border": 3, "color": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_right", "border": 3, "color": "115 115 115 255", "font": "normal" }
+			},
+			"comboSliderLeftArrow":
+			{
+				"normal": { "image": "default/comboslider_left_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128" },
+				"hovered": { "image": "default/comboslider_left_arrow", "border": 0, "color": "orange", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/comboslider_left_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_left_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"comboSliderRightArrow":
+			{
+				"normal": { "image": "default/comboslider_right_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128" },
+				"hovered": { "image": "default/comboslider_right_arrow", "border": 0, "color": "orange", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/comboslider_right_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_right_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"comboSliderRangeBar":
+			{
+				"height": 3,
+				"normal": { "image": "default/comboslider_range_bar", "border": 1, "color": "sky", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "0 185 255 55", "textColor": "gray" },
+				"hovered": { "image": "default/comboslider_range_bar", "border": 1, "color": "sky", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/comboslider_range_bar", "border": 1, "color": "sky", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/comboslider_range_bar", "border": 1, "color": "sky", "textColor": "white", "font": "normal" }
+			}
+		},
+		"circularSlider":
+		{
+			"circularSliderBody":
+			{
+				"height": 86,
+				"labelSpacing": "4",
+				"normal": { "image": "default/circularslider_body", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"hovered": { "image": "default/circularslider_body", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/circularslider_body", "border": 2, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/circularslider_body", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"circularSliderMark":
+			{
+				"height": 8,
+				"placementRadius": 20,
+				"normal": { "image": "default/circularslider_mark", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"hovered": { "image": "default/circularslider_mark", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/circularslider_mark", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/circularslider_mark", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"circularSliderValueDot":
+			{
+				"count":30,
+				"placementRadius":36,
+				"negativeColor": "red",
+				"positiveColor": "sky",
+				"normal": { "image": "default/circularslider_value_dot", "border": 0, "color": "black", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "gray" },
+				"pressed": { "image": "default/circularslider_value_dot", "border": 0, "color": "orange", "textColor": "white", "font": "normal" }
+			}
+		},
+		"tooltip":
+		{
+			"tooltipBody":
+			{
+				"normal": { "image": "default/tooltip", "border": 4, "color": "white", "textColor": "black", "font": "normal" }
+			}
+		},
+		"popup":
+		{
+			"popupBody":
+			{
+				"normal": { "image": "default/popup", "border": 10, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"popupBehind":
+			{
+				"normal": { "image": "default/popup_behind", "border": 10, "color": "255 255 255 180", "textColor": "white", "font": "normal" }
+			}
+		},
+		"tabGroup":
+		{
+			"tabGroupBody":
+			{
+				"height": 38,
+				"normal": { "image": "default/tabgroup", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"tab":
+		{
+			"tabBodyActive":
+			{
+				"width": 100,
+				"height": 32,
+				"normal": { "image": "default/tab_active", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" },
+				"hovered": { "image": "default/tab_active", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" },
+				"pressed": { "image": "default/tab_active", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" },
+				"focused": { "image": "default/tab_active_focused", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" }
+			},
+			"tabBodyInactive":
+			{
+				"width": 100,
+				"height": 32,
+				"normal": { "image": "default/tab_inactive", "border": 5, "color": "0 0 0 0", "textColor": "196 196 196 255", "font": "window-tab" },
+				"hovered": { "image": "default/tab_inactive", "border": 5, "color": "lightGray", "textColor": "196 196 196 255", "font": "window-tab" },
+				"pressed": { "image": "default/tab_inactive", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" },
+				"focused": { "image": "default/tab_inactive", "border": 5, "color": "white", "textColor": "196 196 196 255", "font": "window-tab" }
+			}
+		},
+		"window":
+		{
+			"windowBody":
+			{
+				"paddingX": "3",
+				"paddingY": "3",
+				"normal": { "image": "default/window_body", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"windowHorizontalSplitter":
+			{
+				"normal": { "image": "default/window_horizontal_splitter", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"windowVerticalSplitter":
+			{
+				"normal": { "image": "default/window_vertical_splitter", "border": 2, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"windowDockGuideVerticalSplit":
+			{
+				"normal": { "image": "default/window_dock_guide_vertical_split", "border": 20, "color": "255 255 255 128", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/window_dock_guide_vertical_split", "border": 20, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"windowDockGuideHorizontalSplit":
+			{
+				"normal": { "image": "default/window_dock_guide_horizontal_split", "border": 20, "color": "255 255 255 128", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/window_dock_guide_horizontal_split", "border": 20, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"windowDockGuideAsTab":
+			{
+				"normal": { "image": "default/window_dock_guide_as_tab", "border": 20, "color": "255 255 255 128", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/window_dock_guide_as_tab", "border": 20, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"scrollView":
+		{
+			"scrollViewBody":
+			{
+				"normal": { "image": "default/scrollview", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"scrollViewScrollBarV":
+			{
+				"width": 13,
+				"normal": { "image": "default/scrollview_scrollbar", "border": 4, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"scrollViewScrollThumbV":
+			{
+				"width": 10,
+				"normal": { "image": "default/scrollview_scrollthumb", "border": 3, "color": "200 200 200 255", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/scrollview_scrollthumb", "border": 3, "color": "255 255 255 255", "textColor": "white", "font": "normal" }
+			},
+			"scrollViewScrollBarH":
+			{
+				"height": 13,
+				"normal": { "image": "default/scrollview_scrollbar_h", "border": 4, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"scrollViewScrollThumbH":
+			{
+				"height": 10,
+				"normal": { "image": "default/scrollview_scrollthumb_h", "border": 3, "color": "200 200 200 255", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/scrollview_scrollthumb_h", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"menuBar":
+		{
+			"menuBarBody":
+			{
+				"height": 30,
+				"normal": { "image": "default/menu_bar", "border": 2, "color": "white", "textColor": "white", "font": "menu" }
+			},
+			"menuBarItem":
+			{
+				"height": 30,
+				"normal": { "image": "default/menu_bar_item_normal", "border": 1, "color": "white", "textColor": "white", "font": "menu" },
+				"hovered": { "image": "default/menu_bar_item_normal", "border": 1, "color": "sky", "textColor": "white", "font": "menu" },
+				"pressed": { "image": "default/menu_bar_item_normal", "border": 1, "color": "black", "textColor": "white", "font": "menu" }
+			}
+		},
+		"menu":
+		{
+			"menuBody":
+			{
+				"normal": { "image": "default/menu_body", "border": 3, "color": "255 255 255 220", "textColor": "white", "font": "menu" }
+			},
+			"menuItemBody":
+			{
+				"height": 26,
+				"normal": { "image": "default/none", "border": 0, "color": "white", "textColor": "white", "font": "menu" },
+				"hovered": { "image": "default/menu_item_body", "border": 2, "color": "0 191 243 255", "textColor": "black", "font": "menu" },
+				"pressed": { "image": "default/menu_item_body", "border": 2, "color": "0 191 243 255", "textColor": "black", "font": "menu" },
+				"focused": { "image": "default/menu_item_body", "border": 2, "color": "0 191 243 255", "textColor": "black", "font": "menu" }
+			},
+			"menuItemShortcut":
+			{
+				"normal": { "image": "default/none", "border": 0, "color": "white", "textColor": "orange", "font": "medium" },
+				"hovered": { "image": "default/none", "border": 0, "color": "white", "textColor": "black", "font": "medium" },
+				"pressed": { "image": "default/none", "border": 0, "color": "white", "textColor": "black", "font": "medium" },
+				"focused": { "image": "default/none", "border": 0, "color": "white", "textColor": "black", "font": "medium" }
+			},
+			"menuItemSeparator":
+			{
+				"normal": { "image": "default/menu_item_separator", "border": 4, "color": "255 255 255 30", "textColor": "white", "font": "normal" }
+			},
+			"subMenuItemArrow":
+			{
+				"normal": { "image": "default/submenu_item_arrow", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/submenu_item_arrow", "border": 0, "color": "black", "textColor": "white", "font": "normal" }
+			},
+			"menuItemCheckMark":
+			{
+				"normal": { "image": "default/menu_item_checkmark", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/menu_item_checkmark", "border": 0, "color": "black", "textColor": "white", "font": "normal" }
+			},
+			"menuItemNoCheckMark":
+			{
+				"normal": { "image": "default/menu_item_nocheckmark", "border": 0, "color": "sky", "textColor": "white", "font": "normal" },
+				"hovered": { "image": "default/menu_item_nocheckmark", "border": 0, "color": "black", "textColor": "white", "font": "normal" }
+			}
+		},
+		"progress":
+		{
+			"progressBack":
+			{
+				"height": 26,
+				"normal": { "image": "default/progress_back", "border": 6, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "lightGray" }
+			},
+			"progressFill":
+			{
+				"barTextSpacing": 5,
+				"textShadowColor": "black",
+				"height": 25,
+				"normal": { "image": "default/progress_fill", "border": 6, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "lightGray" }
+			}
+		},
+		"spinner":
+		{
+			"spinnerBody":
+			{
+				"normal": { "color": "100 160 255 255" },
+				"disabled": { "color": "128 128 128 255" }
+			},
+			"spinnerTrack":
+			{
+				"normal": { "color": "100 160 255 50" },
+				"disabled": { "color": "128 128 128 40" }
+			}
+		},
+		"messageBox":
+		{
+			"errorImage": { "normal": { "image": "default/sign-error", "border": 0, "color": "white", "textColor": "white", "font": "normal" } },
+			"infoImage": { "normal": { "image": "default/sign-info", "border": 0, "color": "white", "textColor": "white", "font": "normal" } },
+			"questionImage": { "normal": { "image": "default/sign-question", "border": 0, "color": "white", "textColor": "white", "font": "normal" } },
+			"warningImage": { "normal": { "image": "default/sign-warning", "border": 0, "color": "white", "textColor": "white", "font": "normal" } }
+		},
+		"selectable":
+		{
+			"selectableBody":
+			{
+				"width": 0,
+				"height": 26,
+				"normal": { "image": "default/selectable", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "255 255 255 128", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "image": "default/selectable_hovered", "border": 3, "color": "white", "textColor": "black", "font": "normal" },
+				"pressed": { "image": "default/selectable_hovered", "border": 3, "color": "gray", "textColor": "white", "font": "normal" },
+				"focused": { "image": "default/selectable", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"box":
+		{
+			"boxBody":
+			{
+				"normal": { "image": "default/box", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"axisBox":
+		{
+			"axisBoxBody":
+			{
+				"height": 26,
+				"normal": { "image": "default/axis_box", "border": 3, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"axisBoxXImage":
+			{
+				"normal": { "image": "default/xaxis", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"axisBoxYImage":
+			{
+				"normal": { "image": "default/yaxis", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"axisBoxZImage":
+			{
+				"normal": { "image": "default/zaxis", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"axisBoxWImage":
+			{
+				"normal": { "image": "default/waxis", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"objectRefEditor":
+		{
+			"objectRefEditorBody":
+			{
+				"height":22,
+				"normal": { "image": "default/box", "border": 0, "color": "white", "textColor": "white", "font": "normal" },
+				"pressed": { "image": "default/box", "border": 0, "color": "white", "textColor": "cyan", "font": "normal" }
+			},
+			"objectRefEditorTargetButton":
+			{
+				"normal": { "image": "default/target", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"objectRefEditorClearButton":
+			{
+				"normal": { "image": "default/clear", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			}
+		},
+		"sceneTree":
+		{
+			"sceneTreeRow":
+			{
+				"hoverColor": "120 120 120 255",
+				"selectedColor": "38 118 185 255"
+			}
+		},
+		"table":
+		{
+			"tableBody":
+			{
+				"rowAltBgColor0" : "255 255 255 15",
+				"rowAltBgColor1" : "0 0 0 20",
+				"innerBorderColorV": "black",
+				"innerBorderColorH": "black",
+				"outerBorderColorV": "gray",
+				"outerBorderColorH": "gray",
+				"columnResizeLineColor": "cyan",
+				"rowHeight": 0.0
+			},
+			"tableHeaderBody":
+			{
+				"height": 34,
+				"borderColorV": "transparent",
+				"borderColorH": "transparent",
+				"normal": { "image": "default/table_header_middle_normal", "border": 1, "color": "70 120 130 255"}
+			},
+			"tableHeaderBodyLeft":
+			{
+				"height": 34,
+				"normal": { "image": "default/table_header_left_normal", "border": 5, "color": "70 120 130 255" }
+			},
+			"tableHeaderBodyRight":
+			{
+				"height": 34,
+				"normal": { "image": "default/table_header_right_normal", "border": 5, "color": "70 120 130 255" }
+			}
+		},
+		"colorPicker":
+		{
+			"colorPickerCheckers":
+			{
+				"normal": { "image": "default/checkers", "border": 0, "color": "white", "textColor": "white", "font": "normal" }
+			},
+			"colorPickerBody":
+			{
+				"normal": { "textColor": "white", "font": "normal" }
+			},
+			"colorPickerButtonBody":
+			{
+				"normal": { "image": "default/color_button", "border": 6, "color": "white", "textColor": "white", "font": "normal" },
+				"disabled": { "color": "120 120 120 155", "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } },
+				"hovered": { "color": "155 200 200 255" },
+				"pressed": { "image": "default/button_pressed", "border": 3, "color": "white", "textColor": "white", "font": "normal" },
+				"focused": { "color": "115 115 115 255" }
+			}
+		},
+		"link":
+		{
+			"linkBody":
+			{
+				"height": 26,
+				"normal": { "textColor": "100 160 255 255", "font": "normal" },
+				"hovered": { "textColor": "140 190 255 255" },
+				"disabled": { "textColor": "128 128 128 255", "textShadow": { "color": "255 255 255 255", "offsetX": 1, "offsetY": 1 } }
+			}
+		},
+		"flowgraph":
+		{
+			"flowGraphBody":
+			{
+				"backgroundColor": "18 20 24 255",
+				"gridColor": "255 255 255 12",
+				"gridStrongColor": "255 255 255 24",
+				"connectionColor": "200 205 215 230",
+				"validConnectionColor": "90 200 110 255",
+				"connectionHighlightColor": "255 220 120 255",
+				"selectionColor": "240 150 60 255",
+				"invalidConnectionColor": "220 80 70 255",
+				"groupBodyColor": "42 52 44 255",
+				"groupHeaderColor": "64 88 66 255",
+				"normal": { "color": "18 20 24 255", "textColor": "white", "font": "normal" }
+			},
+			"flowGraphNodeBody":
+			{
+				"paddingX": "10",
+				"paddingY": "8",
+				"dimTextColor": "150 155 165 255",
+				"normal": { "image": "default/box", "border": 3, "color": "47 49 56 255", "textColor": "220 224 230 255", "font": "normal" },
+				"hovered": { "color": "60 63 72 255" },
+				"pressed": { "color": "40 42 48 255" },
+				"focused": { "color": "58 64 76 255", "textColor": "255 255 255 255" },
+				"disabled": { "color": "38 39 44 200", "textColor": "128 128 128 255" }
+			},
+			"flowGraphNodeHeader":
+			{
+				"height": 24,
+				"normal": { "image": "default/box", "border": 3, "color": "62 90 120 255", "textColor": "255 255 255 255", "font": "normal-bold" },
+				"hovered": { "color": "76 108 143 255" },
+				"pressed": { "color": "52 78 104 255" },
+				"focused": { "color": "205 120 40 255", "textColor": "255 255 255 255" }
+			},
+			"flowGraphInputSlot":
+			{
+				"width": 10,
+				"height": 10,
+				"normal": { "color": "120 190 255 255", "textColor": "120 190 255 255" },
+				"hovered": { "color": "180 220 255 255", "textColor": "180 220 255 255" }
+			},
+			"flowGraphOutputSlot":
+			{
+				"width": 10,
+				"height": 10,
+				"normal": { "color": "245 170 80 255", "textColor": "245 170 80 255" },
+				"hovered": { "color": "255 205 130 255", "textColor": "255 205 130 255" }
+			}
+		},
+		"plot":
+		{
+			"plotBody":
+			{
+				"backgroundColor": "24 25 29 255",
+				"plotBackgroundColor": "18 19 22 255",
+				"gridColor": "255 255 255 12",
+				"gridStrongColor": "255 255 255 28",
+				"axisColor": "90 95 105 255",
+				"dimTextColor": "150 155 165 255",
+				"legendBackgroundColor": "30 32 38 210",
+				"legendBorderColor": "255 255 255 28",
+				"crosshairColor": "255 255 255 70",
+				"normal": { "color": "24 25 29 255", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		},
+		"plot3d":
+		{
+			"plot3DBody":
+			{
+				"backgroundColor": "24 25 29 255",
+				"gridColor": "255 255 255 12",
+				"gridStrongColor": "255 255 255 28",
+				"axisColor": "90 95 105 255",
+				"boxColor": "70 75 85 255",
+				"dimTextColor": "150 155 165 255",
+				"legendBackgroundColor": "30 32 38 210",
+				"legendBorderColor": "255 255 255 28",
+				"normal": { "color": "24 25 29 255", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		},
+		"perfProfiler":
+		{
+			"perfProfilerBody":
+			{
+				"backgroundColor": "18 19 22 255",
+				"threadListColor": "22 25 30 255",
+				"headerColor": "30 34 40 255",
+				"gridColor": "44 48 56 255",
+				"gridStrongColor": "62 68 78 255",
+				"dimTextColor": "140 146 156 255",
+				"normal": { "color": "18 19 22 255", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		},
+		"animationEditor":
+		{
+			"animationEditorBody":
+			{
+				"backgroundColor": "16 18 22 255",
+				"channelListColor": "22 25 30 255",
+				"headerColor": "30 34 40 255",
+				"rowAlternateColor": "20 23 28 255",
+				"rowSelectedColor": "55 125 185 150",
+				"gridColor": "44 48 56 255",
+				"gridStrongColor": "62 68 78 255",
+				"dimTextColor": "140 146 156 255",
+				"keySelectedColor": "55 185 255 255",
+				"playheadColor": "255 255 255 255",
+				"selectionFillColor": "55 185 255 35",
+				"selectionBorderColor": "55 185 255 180",
+				"endTimeLineColor": "160 165 175 110",
+				"normal": { "color": "16 18 22 255", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		},
+		"sequencer":
+		{
+			"sequencerBody":
+			{
+				"backgroundColor": "16 18 22 255",
+				"trackListColor": "22 25 30 255",
+				"headerColor": "30 34 40 255",
+				"rowAlternateColor": "20 23 28 255",
+				"rowSelectedColor": "55 125 185 150",
+				"gridColor": "44 48 56 255",
+				"gridStrongColor": "62 68 78 255",
+				"dimTextColor": "140 146 156 255",
+				"playheadColor": "255 255 255 255",
+				"segmentOutlineColor": "0 0 0 120",
+				"segmentTextShadowColor": "0 0 0 140",
+				"toolbarToggleColor": "150 75 20 255",
+				"selectionFillColor": "55 185 255 35",
+				"selectionBorderColor": "55 185 255 180",
+				"endTimeLineColor": "160 165 175 110",
+				"normal": { "color": "16 18 22 255", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		},
+		"markdown":
+		{
+			"markdownBody":
+			{
+				"textColor": "220 224 230 255",
+				"headingColor": "240 242 246 255",
+				"linkColor": "110 170 255 255",
+				"linkHoverColor": "160 205 255 255",
+				"codeTextColor": "240 200 150 255",
+				"codeBackgroundColor": "255 255 255 12",
+				"quoteBarColor": "120 130 145 255",
+				"quoteTextColor": "180 186 196 255",
+				"ruleColor": "255 255 255 45",
+				"bulletColor": "180 186 196 255",
+				"tableBorderColor": "255 255 255 36",
+				"tableHeaderBackgroundColor": "255 255 255 16",
+				"findMatchColor": "255 205 80 80",
+				"taskBoxColor": "170 178 190 255",
+				"taskCheckColor": "120 200 140 255",
+				"codeButtonColor": "255 255 255 26",
+				"codeButtonTextColor": "210 215 225 255",
+				"normal": { "color": "0 0 0 0", "textColor": "220 224 230 255", "font": "normal" }
+			}
+		}
+	}
+}

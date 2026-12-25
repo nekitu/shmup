@@ -92,13 +92,19 @@ void Weapon::stopFire()
 void Weapon::spawnProjectiles(Game* game)
 {
 	if (params.type == WeaponResource::Type::Beam) return;
+	if (!attachTo) return;
 
 	if (params.autoAim)
 	{
-		Vec2 pos = attachTo->rect.center();
+		auto playerUnit = game->playerState[0].unit;
 
-		params.direction = game->playerState[0].unit->root->rect.center() - pos;
-		params.direction.normalize();
+		if (playerUnit && playerUnit->root)
+		{
+			Vec2 pos = attachTo->rect.center();
+
+			params.direction = playerUnit->root->rect.center() - pos;
+			params.direction.normalize();
+		}
 	}
 
 	angle = dir2deg(params.direction);
@@ -116,8 +122,21 @@ void Weapon::spawnProjectiles(Game* game)
 	{
 		auto newProj = Game::instance->newProjectile();
 
+		if (!newProj)
+		{
+			LOG_WARN("Projectile pool exhausted, dropping shot");
+			break;
+		}
+
 		newProj->initializeFrom(weaponResource->projectileUnit);
 		newProj->weaponResource = this;
+
+		if (params.hasFireDamage)
+		{
+			for (auto& spr : newProj->sprites)
+				spr->damage = params.fireDamage;
+		}
+
 		auto rads = deg2rad(ang);
 		auto sinrads = sinf(rads);
 		auto cosrads = cosf(rads);
@@ -233,8 +252,9 @@ void Weapon::update(struct Game* game)
 
 				if (!beamCollision.friendly)
 				{
+					f32 beamDamage = params.hasFireDamage ? params.fireDamage : attachTo->damage;
 					attachTo->hit(beamCollision.sprite->damage);
-					beamCollision.sprite->hit(attachTo->damage);
+					beamCollision.sprite->hit(beamDamage);
 				}
 
 				col.set("sprite1", attachTo);

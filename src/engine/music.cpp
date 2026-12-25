@@ -29,9 +29,11 @@ void Music::changeMusic(const std::string& path, i32 newFadeOutMsec, i32 newFade
 {
 	newMusicResource = Game::instance->resourceLoader->loadMusic(path);
 	
-	if (!newMusicResource)
+	if (!newMusicResource || !newMusicResource->music)
 	{
 		LOG_ERROR("Cannot load music: {}", path);
+		newMusicResource = nullptr;
+		return;
 	}
 
 	fadeOutMsec = newFadeOutMsec;

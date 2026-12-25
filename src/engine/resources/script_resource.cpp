@@ -44,20 +44,44 @@ ScriptClassInstanceBase::~ScriptClassInstanceBase()
 
 bool ScriptResource::load(Json::Value& json)
 {
+	if (!L)
+		return false;
+
 	code = readTextFile(Game::makeFullDataPath(path + ".lua"));
+
+	if (code.empty())
+	{
+		LOG_ERROR("Script '{}' is empty or missing", path);
+		return false;
+	}
+
 	auto res = luaL_loadstring(L, code.c_str());
+
+	if (res != 0)
+	{
+		std::string str = lua_tostring(L, -1);
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("Lua syntax error in '{}': {}", path, str);
+		lua_pop(L, 1);
+		return false;
+	}
+
+	lua_pop(L, 1);
 
 	// if we already have some class instances, recreate them with the new script
 	for (auto& ci : classInstances)
 	{
 		ci->script = this;
-		ci->createInstance();
+		if (!ci->createInstance())
+		{
+			LOG_ERROR("Failed to recreate script instance in '{}'", path);
+		}
 	}
 
 	if (classInstances.size())
 		deserialize();
 
-	return res == 0;
+	return true;
 }
 
 void ScriptResource::unload()
@@ -80,9 +104,22 @@ void ScriptResource::serialize()
 		i++;
 	}
 
-	LuaIntf::LuaRef luaSerialize = LuaIntf::LuaRef(getLuaState(), "pickle");
+	if (!getLuaState())
+		return;
 
-	serializedInstancesString = luaSerialize.call<std::string>(serializedInstancesTable);
+	try
+	{
+		LuaIntf::LuaRef luaSerialize = LuaIntf::LuaRef(getLuaState(), "pickle");
+
+		serializedInstancesString = luaSerialize.call<std::string>(serializedInstancesTable);
+	}
+	catch (const LuaIntf::LuaException& e)
+	{
+		std::string str = e.what();
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("Lua serialize error in {}: {}", path, str);
+		serializedInstancesString.clear();
+	}
 
 	serializedInstancesTable = LuaIntf::LuaRef();
 
@@ -96,15 +133,28 @@ void ScriptResource::deserialize()
 {
 	LOG_INFO("Deserializing script {} with {} instances", path, classInstances.size());
 
-	LuaIntf::LuaRef luaDeserialize = LuaIntf::LuaRef(getLuaState(), "unpickle");
+	if (!getLuaState() || serializedInstancesString.empty())
+		return;
 
-	serializedInstancesTable = luaDeserialize.call<LuaIntf::LuaRef>(serializedInstancesString);
-
-	int i = 1;
-	for (auto& ci : classInstances)
+	try
 	{
-		CALL_LUA_FUNC2(ci, "onDeserialize", serializedInstancesTable.get(i));
-		i++;
+		LuaIntf::LuaRef luaDeserialize = LuaIntf::LuaRef(getLuaState(), "unpickle");
+
+		serializedInstancesTable = luaDeserialize.call<LuaIntf::LuaRef>(serializedInstancesString);
+
+		int i = 1;
+		for (auto& ci : classInstances)
+		{
+			CALL_LUA_FUNC2(ci, "onDeserialize", serializedInstancesTable.get(i));
+			i++;
+		}
+	}
+	catch (const LuaIntf::LuaException& e)
+	{
+		std::string str = e.what();
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("Lua deserialize error in {}: {}", path, str);
+		serializedInstancesTable = LuaIntf::LuaRef();
 	}
 }
 
@@ -132,6 +182,13 @@ LuaIntf::LuaRef ScriptClassInstanceBase::getFunction(const std::string& funcName
 bool initializeLua()
 {
 	L = luaL_newstate();
+
+	if (!L)
+	{
+		LOG_ERROR("Cannot allocate Lua state");
+		return false;
+	}
+
 	luaL_openlibs(L);
 
 	auto LUA = LuaIntf::LuaBinding(L);
@@ -167,27 +224,41 @@ bool initializeLua()
 		.addVariable("animatingSpeed", &CameraState::animatingSpeed)
 		.endClass();
 
-	LUA.beginClass<GameState>("GameState")
-		.addVariable("score", &GameState::score)
+	LUA.beginClass<GameStats>("GameStats")
+		.addVariable("score", &GameStats::score)
+		.addVariable("credit", &GameStats::credit)
+		.addVariable("playerActive", &GameStats::playerActive)
 		.endClass();
 
 	LUA.beginClass<Game>("Game")
 		.addVariable("deltaTime", &Game::deltaTime)
 		.addVariable("prebakedAtlas", &Game::prebakedAtlas)
 		.addVariable("realDeltaTime", &Game::realDeltaTime)
+		.addVariable("pauseGame", &Game::pauseGame)
 		.addFunction("animateTimeScale", &Game::animateTimeScale)
 		.addVariableRef("cameraState", &Game::cameraState)
 		.addFunction("createPlayers", &Game::createPlayers)
 		.addFunction("getProjectileCount", [](Game* game) { return Game::instance->projectiles.size(); })
 		.addFunction("getUnitCount", [](Game* game) { return Game::instance->units.size(); })
-		.addFunction("getUnit", [](Game* game, int idx) { return Game::instance->units[idx]; })
+		.addFunction("getUnit", [](Game* game, int idx)
+			{
+				if (idx < 0 || (size_t)idx >= Game::instance->units.size())
+					return (Unit*)nullptr;
+
+				return Game::instance->units[idx];
+			})
 		.addFunction("findUnitById", &Game::findUnitById)
 		.addFunction("findUnitByName", &Game::findUnitByName)
 		.addFunction("findGameScreenById", &Game::findGameScreenById)
-		.addVariable("gameState", &Game::gameState)
-		.addFunction("player1", [](Game* g) { return g->playerState[0].unit; })
-		.addFunction("player2", [](Game* g) { return g->playerState[1].unit; })
-		.addFunction("getLastLayerIndex", [](Game* g) { if (!g->map) return (size_t)0; return g->map->layers.size() - 1; })
+		.addVariable("gameStats", &Game::gameStats)
+		.addFunction("player", [](Game* g, u32 index) { return g->playerState[index + 1].unit; })
+		.addFunction("getLastLayerIndex", [](Game* g)
+			{
+				if (!g->map || g->map->layers.empty())
+					return (size_t)0;
+
+				return g->map->layers.size() - 1;
+			})
 		.addFunction("animateCameraSpeed", &Game::animateCameraSpeed)
 		.addFunction("shakeCamera", &Game::shakeCamera)
 		.addFunction("fadeScreen", &Game::fadeScreen)
@@ -198,8 +269,30 @@ bool initializeLua()
 		.addFunction("loadNextMap", [](Game* g) { g->changeMapByIndex(~0); })
 		.addFunction("spawn", [](Game* g, const std::string& unitResource, const std::string& name, const Vec2& position)
 			{
-				auto u = g->createUnit(Game::instance->resourceLoader->loadUnit(unitResource));
+				auto res = Game::instance->resourceLoader->loadUnit(unitResource);
+
+				if (!res)
+				{
+					LOG_ERROR("Cannot spawn unit '{}': resource '{}' failed to load", name, unitResource);
+					return (Unit*)nullptr;
+				}
+
+				auto u = g->createUnit(res);
+
+				if (!u)
+				{
+					LOG_ERROR("Cannot spawn unit '{}': createUnit failed for '{}'", name, unitResource);
+					return (Unit*)nullptr;
+				}
+
 				u->name = name;
+
+				if (!u->root)
+				{
+					LOG_WARN("Spawned unit '{}' has no root sprite; position not applied", name);
+					return u;
+				}
+
 				u->root->position = position;
 				u->updateTransforms();
 				return u;
@@ -220,7 +313,7 @@ bool initializeLua()
 		.addFunction("changeMusic",
 			[](Game* game, const std::string& path, i32 fadeOutMsec, i32 fadeInMsec)
 			{
-				game->music->changeMusic(path, fadeInMsec, fadeOutMsec);
+				game->music->changeMusic(path, fadeOutMsec, fadeInMsec);
 			}, LUA_ARGS(const std::string& path, LuaIntf::_def<i32, 3000>, LuaIntf::_def<i32, 3000>))
 		.addFunction("setChannelVolume", [](Game* game, i32 channel, f32 vol)
 		{
@@ -450,7 +543,13 @@ bool initializeLua()
 				CALL_LUA_FUNC2(ctrl, "setup", params);
 			})
 		.addFunction("getSpriteCount", [](Unit* unit) { return unit->sprites.size(); })
-		.addFunction("getSprite", [](Unit* unit, int idx) { return unit->sprites[idx]; })
+		.addFunction("getSprite", [](Unit* unit, int idx)
+			{
+				if (idx < 0 || (size_t)idx >= unit->sprites.size())
+					return (Sprite*)nullptr;
+
+				return unit->sprites[idx];
+			})
 		.addFunction("updateTransforms", &Unit::updateTransforms)
 		.endClass();
 
@@ -632,14 +731,36 @@ bool initializeLua()
 	auto path = Game::makeFullDataPath("scripts/util.lua");
 	auto code = readTextFile(path);
 	auto res = luaL_loadstring(getLuaState(), code.c_str());
+
+	if (res != 0)
+	{
+		std::string str = lua_tostring(getLuaState(), -1);
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("Failed to load scripts/util.lua: {}", str);
+		lua_pop(getLuaState(), 1);
+		return false;
+	}
+
 	auto result = lua_pcall(getLuaState(), 0, LUA_MULTRET, 0);
+
+	if (result)
+	{
+		std::string str = lua_tostring(getLuaState(), -1);
+		replaceAll(str, "\r", " ");
+		LOG_ERROR("Failed to run scripts/util.lua: {}", str);
+		lua_pop(getLuaState(), 1);
+		return false;
+	}
 
 	return true;
 }
 
 void shutdownLua()
 {
-	lua_close(L);
+	if (L)
+		lua_close(L);
+
+	L = nullptr;
 }
 
 lua_State* getLuaState()

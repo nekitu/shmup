@@ -7,6 +7,13 @@ namespace engine
 bool FontResource::load(Json::Value& json)
 {
 	charsSprite = loader->loadSprite(json.get("sprite", "").asString());
+
+	if (!charsSprite)
+	{
+		LOG_ERROR("Font '{}': failed to load sprite '{}'", path, json.get("sprite", "").asString());
+		return false;
+	}
+
 	startGlyphFrame = json.get("startGlyphFrame", 0).asInt();
 	auto glyphCodesJson = json.get("glyphs", Json::Value(Json::ValueType::arrayValue));
 	int crtFrame = startGlyphFrame;
@@ -40,7 +47,8 @@ void FontResource::unload()
 
 u32 FontResource::getGlyphSpriteFrame(u32 code)
 {
-	return glyphCodes[code];
+	auto iter = glyphCodes.find(code);
+	return iter != glyphCodes.end() ? iter->second : ~0u;
 }
 
 bool FontResource::hasGlyph(u32 code)

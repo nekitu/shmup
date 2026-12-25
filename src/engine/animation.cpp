@@ -33,7 +33,7 @@ void Animation::rewind()
 		TrackState ts;
 
 		ts.playDirection = track->loopMode == AnimationLoopMode::Reversed ? -1 : 1;
-		ts.previousKeyIndex = track->loopMode == AnimationLoopMode::Reversed ? track->keys.size() - 1 : 0;
+		ts.previousKeyIndex = (!track->keys.empty() && track->loopMode == AnimationLoopMode::Reversed) ? (i32)track->keys.size() - 1 : 0;
 
 		trackState[track] = ts;
 	}
@@ -154,7 +154,7 @@ void Animation::update(f32 deltaTime)
 		case AnimationLoopMode::Normal:
 		{
 			auto oldTime = state.currentTime;
-			state.currentTime = fmod(currentTime, track->endTime);
+			state.currentTime = track->endTime > 0.0f ? fmod(currentTime, track->endTime) : 0.0f;
 
 			// we have a change in the time, we got a rewind
 			if (oldTime > state.currentTime)
@@ -171,13 +171,13 @@ void Animation::update(f32 deltaTime)
 		case AnimationLoopMode::Reversed:
 		{
 			auto oldTime = state.currentTime;
-			state.currentTime = track->endTime - fmod(currentTime, track->endTime);
+			state.currentTime = track->endTime > 0.0f ? track->endTime - fmod(currentTime, track->endTime) : 0.0f;
 
 			// we got a rewind
 			if (state.currentTime > oldTime)
 			{
 				state.timeWasLowerThanZero = true;
-				state.previousKeyIndex = track->keys.size() - 1;
+				state.previousKeyIndex = !track->keys.empty() ? (i32)track->keys.size() - 1 : 0;
 				state.triggeredKeyEvents.clear();
 				state.animChangeExecutedKeys.clear();
 				updateTrackRepeatCount(track, state);
@@ -190,19 +190,19 @@ void Animation::update(f32 deltaTime)
 			auto oldTime = state.currentTime;
 
 			if (state.playDirection == 1)
-				state.currentTime = fmod(currentTime, track->endTime);
+				state.currentTime = track->endTime > 0.0f ? fmod(currentTime, track->endTime) : 0.0f;
 			else
-				state.currentTime = track->endTime - fmod(currentTime, track->endTime);
+				state.currentTime = track->endTime > 0.0f ? track->endTime - fmod(currentTime, track->endTime) : 0.0f;
 
 			// we got rewind on forward play direction
 			if (state.playDirection == 1 && state.currentTime < oldTime)
 			{
 				state.timeWasHigherThanTotalTime = true;
 				state.playDirection = -1.0f;
-				state.previousKeyIndex = track->keys.size() - 1;
+				state.previousKeyIndex = !track->keys.empty() ? (i32)track->keys.size() - 1 : 0;
 				state.triggeredKeyEvents.clear();
 				state.animChangeExecutedKeys.clear();
-				state.currentTime = track->endTime - fmod(currentTime, track->endTime);
+				state.currentTime = track->endTime > 0.0f ? track->endTime - fmod(currentTime, track->endTime) : 0.0f;
 				updateTrackRepeatCount(track, state);
 			}
 			else if (state.playDirection == -1 && state.currentTime > oldTime)
@@ -212,7 +212,7 @@ void Animation::update(f32 deltaTime)
 				state.previousKeyIndex = 0;
 				state.triggeredKeyEvents.clear();
 				state.animChangeExecutedKeys.clear();
-				state.currentTime = fmod(currentTime, track->endTime);
+				state.currentTime = track->endTime > 0.0f ? fmod(currentTime, track->endTime) : 0.0f;
 				updateTrackRepeatCount(track, state);
 			}
 
@@ -244,13 +244,16 @@ f32 Animation::animateTrack(AnimationTrack* track, f32 atTime, struct Sprite* sp
 
 	if (keys.size() == 1)
 	{
-		if (keys[0].triggerEvent)
+		if (keys[0].triggerEvent
+			&& std::find(tstate.triggeredKeyEvents.begin(), tstate.triggeredKeyEvents.end(), &keys[0]) == tstate.triggeredKeyEvents.end())
 		{
 			triggerKeyEvent(tstate, &keys[0], sprite);
 		}
 
-		if (track->type == AnimationTrackType::AnimationChange && !keys[0].strValue.empty())
+		if (track->type == AnimationTrackType::AnimationChange && !keys[0].strValue.empty()
+			&& std::find(tstate.animChangeExecutedKeys.begin(), tstate.animChangeExecutedKeys.end(), &keys[0]) == tstate.animChangeExecutedKeys.end())
 		{
+			tstate.animChangeExecutedKeys.push_back(&keys[0]);
 			sprite->setFrameAnimation(keys[0].strValue);
 		}
 

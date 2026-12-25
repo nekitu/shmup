@@ -109,17 +109,21 @@ AtlasImage* ImageAtlas::addImage(const std::string& path, const Rgba32* imageDat
 
 AtlasImage* ImageAtlas::addImageInternal(const std::string& path, AtlasImageId imgId, const Rgba32* imageData, u32 imageWidth, u32 imageHeight, bool addBleedOut)
 {
+	auto existingIter = pathImageLUT.find(path);
+
+	if (existingIter != pathImageLUT.end())
+		return existingIter->second;
+
 	if (prebaked)
 	{
-		auto iter = pathImageLUT.find(path);
+		LOG_ERROR("Atlas: Cannot find image with path {} in prebaked atlas", path);
+		return nullptr;
+	}
 
-		if (iter == pathImageLUT.end())
-		{
-			LOG_ERROR("Atlas: Cannot find image with path {} in prebaked atlas", path);
-			return nullptr;
-		}
-
-		return iter->second;
+	if (!imageData || imageWidth == 0 || imageHeight == 0)
+	{
+		LOG_ERROR("Atlas: Cannot add empty image '{}' ({}x{})", path, imageWidth, imageHeight);
+		return nullptr;
 	}
 
 	PackImageData psd;
@@ -143,6 +147,7 @@ AtlasImage* ImageAtlas::addImageInternal(const std::string& path, AtlasImageId i
 	image->height = imageHeight;
 	image->atlas = this;
 	image->path = path;
+	image->valid = true;
 	images.insert(std::make_pair(psd.id, image));
 	pathImageLUT[path] = image;
 
@@ -196,10 +201,36 @@ bool ImageAtlas::pack(
 	u32 border2 = spacing * 2;
 	::Rect packedRect;
 	bool allTexturesDirty = false;
+	bool allPacked = true;
 	std::vector<PackImageData> acceptedImages;
 
 	while (!pendingPackImages.empty())
 	{
+		for (auto iter = pendingPackImages.begin(); iter != pendingPackImages.end();)
+		{
+			auto& packImage = *iter;
+
+			if (packImage.width + border2 >= width || packImage.height + border2 >= height)
+			{
+				LOG_ERROR("Image '{}' is too big for the atlas, skipping", packImage.path);
+				allPacked = false;
+
+				auto imageIter = images.find(packImage.id);
+
+				if (imageIter != images.end() && imageIter->second)
+					imageIter->second->valid = false;
+
+				delete[] packImage.imageData;
+				iter = pendingPackImages.erase(iter);
+				continue;
+			}
+
+			++iter;
+		}
+
+		if (pendingPackImages.empty())
+			break;
+
 		// search some place to put the image
 		for (auto& atlasTex : atlasTextures)
 		{
@@ -213,15 +244,6 @@ bool ImageAtlas::pack(
 				while (iter != pendingPackImages.end())
 				{
 					auto& packImage = *iter;
-
-					//TODO: if image is bigger than the atlas size, then resize or just skip
-					if (packImage.width >= width || packImage.height >= height)
-					{
-						LOG_ERROR("Image '{}' is too big for the atlas, skipping", packImage.path);
-						delete[] packImage.imageData;
-						iter = pendingPackImages.erase(iter);
-						continue;
-					}
 
 					packedRect = guillotineBinPack.Insert(
 						packImage.width + border2,
@@ -390,7 +412,9 @@ bool ImageAtlas::pack(
 	{
 		auto image = images[packImage.id];
 
-		assert(image);
+		if (!image)
+			continue;
+
 		// take out the border from final image rect
 		packImage.packedRect.x += spacing;
 		packImage.packedRect.y += spacing;
@@ -456,6 +480,7 @@ bool ImageAtlas::pack(
 			}
 
 		image->atlasTexture->dirty = true;
+		image->valid = true;
 	}
 
 	for (auto& atlasTex : atlasTextures)
@@ -469,7 +494,7 @@ bool ImageAtlas::pack(
 
 	assert(pendingPackImages.empty());
 
-	return pendingPackImages.empty();
+	return pendingPackImages.empty() && allPacked;
 }
 
 void ImageAtlas::repackImages()
@@ -561,7 +586,6 @@ AtlasImage* ImageAtlas::loadImageToAtlas(const std::string& path, PaletteInfo* p
 	int width = 0;
 	int height = 0;
 	int comp = 0;
-	u8* data = 0;
 	bool isTGA = isPathTGA(path);
 
 	if (prebaked)
@@ -570,86 +594,115 @@ AtlasImage* ImageAtlas::loadImageToAtlas(const std::string& path, PaletteInfo* p
 		{
 			*paletteInfo = tgaPalettes[path];
 		}
+
+		return addImage(path, nullptr, 0, 0);
+	}
+
+	if (!isTGA)
+	{
+		stbi_uc* data = stbi_load(Game::instance->makeFullDataPath(path).c_str(), &width, &height, &comp, 4);
+
+		if (!data)
+		{
+			LOG_ERROR("Cannot load image: {} ({})", path, stbi_failure_reason());
+			return nullptr;
+		}
+
+		auto img = addImage(path, (Rgba32*)data, (u32)width, (u32)height);
+		stbi_image_free(data);
+		return img;
+	}
+
+	tga::TGA tgaFile;
+
+	if (!tgaFile.Load(Game::instance->makeFullDataPath(path)) || !tgaFile.GetData())
+	{
+		LOG_ERROR("Cannot load TGA image: {}", path);
+		return nullptr;
+	}
+
+	width = (int)tgaFile.GetWidth();
+	height = (int)tgaFile.GetHeight();
+
+	if (width <= 0 || height <= 0)
+		return nullptr;
+
+	if (paletteInfo)
+	{
+		paletteInfo->isPaletted = tgaFile.GetIndexedData() != nullptr;
+		paletteInfo->bitsPerPixel = tgaFile.GetBpp();
+		paletteInfo->colors.resize(tgaFile.GetColorPaletteLength());
+
+		auto pal = tgaFile.GetColorPalette();
+
+		if (pal)
+		{
+			for (size_t i = 0; i < paletteInfo->colors.size(); i++)
+			{
+				auto color = &pal[i * 3];
+
+				if (tgaFile.GetFormat() == tga::ImageFormat::RGB)
+					paletteInfo->colors[i] = packRGBA(color[2], color[1], color[0], 0xff);
+				else if (tgaFile.GetFormat() == tga::ImageFormat::RGBA)
+					paletteInfo->colors[i] = packRGBA(color[3], color[2], color[1], color[0]);
+			}
+		}
+
+		tgaPalettes[path] = *paletteInfo;
+	}
+
+	size_t pixelCount = (size_t)width * (size_t)height;
+	std::vector<Rgba32> decoded(pixelCount);
+
+	if (paletteInfo && paletteInfo->isPaletted && tgaFile.GetBpp() == 8)
+	{
+		auto indexed = tgaFile.GetIndexedData();
+
+		if (!indexed)
+			return nullptr;
+
+		for (int y = 0; y < height; y++)
+		{
+			for (int x = 0; x < width; x++)
+			{
+				u8 index = indexed[y * width + x];
+				u32 c = packRGBA(index, 0, 0, 255);
+				auto offsFlipped = (height - 1 - y) * width + x;
+				decoded[offsFlipped] = c;
+			}
+		}
 	}
 	else
 	{
-		if (isTGA)
+		auto raw = tgaFile.GetData();
+		int bpp = tgaFile.GetBpp();
+
+		if (bpp == 32)
 		{
-			tga::TGA tgaFile;
-
-			if (tgaFile.Load(Game::instance->makeFullDataPath(path)))
+			memcpy(decoded.data(), raw, pixelCount * 4);
+		}
+		else if (bpp == 24)
+		{
+			for (size_t i = 0; i < pixelCount; i++)
 			{
-				width = tgaFile.GetWidth();
-				height = tgaFile.GetHeight();
-				data = tgaFile.GetData();
-				auto imgSize = width * height;
-
-				if (paletteInfo)
-				{
-					paletteInfo->isPaletted = tgaFile.GetIndexedData() != nullptr;
-					paletteInfo->bitsPerPixel = tgaFile.GetBpp();
-					paletteInfo->colors.resize(tgaFile.GetColorPaletteLength());
-
-					auto pal = tgaFile.GetColorPalette();
-					u8* color;
-
-					// copy palette
-					for (int i = 0; i < paletteInfo->colors.size(); i++)
-					{
-						color = &pal[i * 3];
-
-						if (tgaFile.GetFormat() == tga::ImageFormat::RGB)
-						{
-							paletteInfo->colors[i] =
-								packRGBA(color[2], color[1], color[0], 0xff);
-						}
-						else if (tgaFile.GetFormat() == tga::ImageFormat::RGBA)
-						{
-							paletteInfo->colors[i] = packRGBA(color[3], color[2], color[1], color[0]);
-						}
-					}
-
-					// we only support 256 color palettes
-					if (paletteInfo->isPaletted && paletteInfo->bitsPerPixel == 8)
-					{
-						u32* rgbaData = new u32[imgSize];
-						u8 index = 0;
-
-						for (int y = 0; y < height; y++)
-						{
-							for (int x = 0; x < width; x++)
-							{
-								auto offs = y * width + x;
-								index = *(u8*)(tgaFile.GetIndexedData() + offs);
-								u32 c = packRGBA(index, 0, 0, 255);
-								auto offsFlipped = (height - 1 - y) * width + x;
-								rgbaData[offsFlipped] = c;
-							}
-						}
-
-						data = (u8*)rgbaData;
-					}
-
-					tgaPalettes[path] = *paletteInfo;
-				}
+				decoded[i] = packRGBA(raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255);
+			}
+		}
+		else if (bpp == 8 && tgaFile.GetFormat() == tga::ImageFormat::Monochrome)
+		{
+			for (size_t i = 0; i < pixelCount; i++)
+			{
+				decoded[i] = packRGBA(raw[i], raw[i], raw[i], 255);
 			}
 		}
 		else
 		{
-			data = (u8*)stbi_load(Game::instance->makeFullDataPath(path).c_str(), &width, &height, &comp, 4);
-		}
-
-		LOG_INFO("Loaded image: {} {}x{}", path, width, height);
-
-		if (!data)
+			LOG_ERROR("Unsupported TGA pixel format in '{}' (bpp {})", path, bpp);
 			return nullptr;
+		}
 	}
 
-	auto img = addImage(path, (Rgba32*)data, width, height);
-
-	delete[] data;
-
-	return img;
+	return addImage(path, decoded.data(), (u32)width, (u32)height);
 }
 
 bool ImageAtlas::save(const std::string& path)
@@ -733,24 +786,50 @@ bool ImageAtlas::load(const std::string& path)
 	prebaked = true;
 	Json::Value doc;
 
-	loadJson(Game::instance->makeFullDataPath(path + "/atlas.json"), doc);
+	if (!loadJson(Game::instance->makeFullDataPath(path + "/atlas.json"), doc))
+		return false;
 
-	width = doc["textureWidth"].asInt();
-	height = doc["textureHeight"].asInt();
-	auto texCount = doc["textureCount"].asInt();
-	create(width, height);
-	textureArray->resize(texCount, width, height);
+	u32 newWidth = doc["textureWidth"].asUInt();
+	u32 newHeight = doc["textureHeight"].asUInt();
+	u32 texCount = doc["textureCount"].asUInt();
+
+	if (newWidth == 0 || newHeight == 0 || texCount == 0)
+	{
+		LOG_ERROR("Invalid atlas '{}': {}x{} textures {}", path, newWidth, newHeight, texCount);
+		return false;
+	}
+
+	create(newWidth, newHeight);
+	textureArray->resize(texCount, newWidth, newHeight);
 
 	for (u32 i = 0; i < texCount; i++)
 	{
-		AtlasTexture* tex = new AtlasTexture();
-
-		tex->textureIndex = i;
-		int w, h, comp;
+		int w = 0, h = 0, comp = 0;
 		auto texData = stbi_load(Game::instance->makeFullDataPath(path + "/page" + std::to_string(i) + ".png").c_str(), &w, &h, &comp, 4);
-		tex->textureImage = (Rgba32*)texData;
+
+		if (!texData || (u32)w != newWidth || (u32)h != newHeight)
+		{
+			LOG_ERROR("Cannot load prebaked atlas page {}/page{}.png", path, i);
+
+			if (texData) stbi_image_free(texData);
+
+			for (auto& tex : atlasTextures)
+			{
+				delete[] tex->textureImage;
+				delete tex;
+			}
+
+			atlasTextures.clear();
+			return false;
+		}
+
+		AtlasTexture* tex = new AtlasTexture();
+		tex->textureIndex = i;
+		tex->textureImage = new Rgba32[(size_t)newWidth * newHeight];
+		memcpy(tex->textureImage, texData, (size_t)newWidth * newHeight * sizeof(Rgba32));
+		stbi_image_free(texData);
 		tex->textureArray = textureArray;
-		tex->textureArray->updateLayerData(i, (Rgba32*)texData);
+		tex->textureArray->updateLayerData(i, tex->textureImage);
 		atlasTextures.push_back(tex);
 	}
 
@@ -758,24 +837,36 @@ bool ImageAtlas::load(const std::string& path)
 
 	for (auto& imgJson : imagesJsonArray)
 	{
+		int textureIndex = imgJson["textureIndex"].asInt();
+		std::string imgPath = imgJson["path"].asString();
+		u32 imgW = imgJson["width"].asUInt();
+		u32 imgH = imgJson["height"].asUInt();
+
+		if (textureIndex < 0 || (u32)textureIndex >= atlasTextures.size() || imgPath.empty() || imgW == 0 || imgH == 0)
+		{
+			LOG_WARN("Skipping invalid image entry in prebaked atlas '{}'", path);
+			continue;
+		}
+
 		AtlasImage* img = new AtlasImage();
 
 		img->atlas = this;
-		img->atlasTexture = atlasTextures[imgJson["textureIndex"].asInt()];
+		img->atlasTexture = atlasTextures[(u32)textureIndex];
 		img->bleedOut = imgJson["bleedOut"].asBool();
-		img->width = imgJson["width"].asInt();
-		img->height = imgJson["height"].asInt();
-		img->id = imgJson["id"].asInt();
-		img->path = imgJson["path"].asString();
-		img->rect.x = imgJson["rectX"].asInt();
-		img->rect.y = imgJson["rectY"].asInt();
-		img->rect.width = imgJson["rectW"].asInt();
-		img->rect.height = imgJson["rectH"].asInt();
+		img->width = imgW;
+		img->height = imgH;
+		img->id = imgJson["id"].asUInt();
+		img->path = imgPath;
+		img->rect.x = imgJson["rectX"].asFloat();
+		img->rect.y = imgJson["rectY"].asFloat();
+		img->rect.width = imgJson["rectW"].asFloat();
+		img->rect.height = imgJson["rectH"].asFloat();
 		img->rotated = imgJson["rotated"].asBool();
 		img->uvRect.x = imgJson["uvRectX"].asFloat();
 		img->uvRect.y = imgJson["uvRectY"].asFloat();
 		img->uvRect.width = imgJson["uvRectW"].asFloat();
 		img->uvRect.height = imgJson["uvRectH"].asFloat();
+		img->valid = img->rect.width > 0 && img->rect.height > 0;
 
 		if (isPathTGA(img->path))
 		{

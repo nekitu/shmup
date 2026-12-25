@@ -2,6 +2,7 @@
 #include "game.h"
 #include "sprite.h"
 #include "graphics.h"
+#include <algorithm>
 
 namespace engine
 {
@@ -15,47 +16,70 @@ ParticleSystem::ParticleSystem()
 
 ParticleSystem::~ParticleSystem()
 {
+	for (auto particle : particles)
+		delete particle;
+
+	particles.clear();
+
+	for (auto force : forces)
+		delete force;
+
+	forces.clear();
 	delete root;
+	root = nullptr;
 }
 
 void ParticleSystem::copyFrom(Unit* other)
 {
+	Unit::copyFrom(other);
+	root = new Sprite();
 }
 
 void ParticleSystem::initializeFrom(UnitResource* res)
 {
+	if (root && std::find(sprites.begin(), sprites.end(), root) == sprites.end())
+		delete root;
+
+	root = nullptr;
+	Unit::initializeFrom(res);
+
+	if (!root)
+		root = new Sprite();
 }
 
 void ParticleSystem::update(struct Game* game)
 {
 	Unit::update(game);
 
-	f32 slice = 1.0f / params.particlesPerSecond;
-
-	if (spawnTimer >= slice)
+	if (params.particlesPerSecond > 0.0f)
 	{
-		u32 particlesToSpawn = spawnTimer / slice;
-		spawnTimer -= (f32)particlesToSpawn * slice;
-		
-		for (auto i = 0; i < particlesToSpawn; ++i)
+		f32 slice = 1.0f / params.particlesPerSecond;
+
+		if (spawnTimer >= slice)
 		{
-			auto pos = getNewSpawnPosition();
-			Particle* particle = new Particle();
+			u32 particlesToSpawn = (u32)(spawnTimer / slice);
+			spawnTimer -= (f32)particlesToSpawn * slice;
+			
+			for (u32 i = 0; i < particlesToSpawn; ++i)
+			{
+				auto pos = getNewSpawnPosition();
+				Particle* particle = new Particle();
 
-			particle->acceleration = randomFloat(params.acceleration.min, params.acceleration.max);
-			particle->maxAge = randomFloat(params.age.min, params.age.max);
-			particle->size.x = randomFloat(params.birthSize.min.x, params.birthSize.max.x);
-			particle->size.y = randomFloat(params.birthSize.min.y, params.birthSize.max.y);
-			particle->speed = randomFloat(params.speed.min, params.speed.max);
-			particle->color = params.colors.empty() ? Color::white : params.colors[0];
-			particle->position = pos;
-			particle->velocity = getNewSpawnVelocity(pos);
-			particles.push_back(particle);
+				particle->acceleration = randomFloat(params.acceleration.min, params.acceleration.max);
+				particle->maxAge = randomFloat(params.age.min, params.age.max);
+				particle->size.x = randomFloat(params.birthSize.min.x, params.birthSize.max.x);
+				particle->size.y = randomFloat(params.birthSize.min.y, params.birthSize.max.y);
+				particle->speed = randomFloat(params.speed.min, params.speed.max);
+				particle->color = params.colors.empty() ? Color::white : params.colors[0];
+				particle->position = pos;
+				particle->velocity = getNewSpawnVelocity(pos);
+				particles.push_back(particle);
+			}
 		}
-	}
-	else
-	{
-		spawnTimer += game->deltaTime;
+		else
+		{
+			spawnTimer += game->deltaTime;
+		}
 	}
 
 	auto iter = particles.begin();

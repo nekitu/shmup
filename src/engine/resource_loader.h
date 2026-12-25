@@ -58,7 +58,15 @@ struct ResourceLoader
 		res->type = resTypeValue;
 		res->loader = this;
 		res->path = path;
-		res->load(json);
+
+		if (!res->load(json))
+		{
+			LOG_ERROR("Failed to load resource '{}'", path);
+			res->unload();
+			delete res;
+			return nullptr;
+		}
+
 		resources[path] = res;
 
 		return res;

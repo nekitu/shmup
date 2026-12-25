@@ -12,7 +12,7 @@ struct Mat2x3
 
 	static Mat2x3 identity() { return Mat2x3(); }
 
-	static Mat2x3 trs(const Vec2& position, f32 angleDegrees, const Vec2& scale)
+	static Mat2x3 makeFromPRS(const Vec2& position, f32 angleDegrees, const Vec2& scale)
 	{
 		constexpr f32 degToRad = 0.01745329251994329577f;
 		f32 angle = angleDegrees * degToRad;

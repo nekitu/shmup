@@ -16,6 +16,12 @@ bool TilesetResource::load(Json::Value& json)
 	tileWidth = json.get("tilewidth", 0).asInt();
 	tileHeight = json.get("tileheight", 0).asInt();
 
+	if (columns == 0 || tileWidth == 0 || tileHeight == 0)
+	{
+		LOG_ERROR("Tileset '{}': invalid columns/tile size {}x{} columns {}", path, tileWidth, tileHeight, columns);
+		return false;
+	}
+
 	auto tilesJson = json.get("tiles", Json::ValueType::arrayValue);
 
 	for (auto& tileJson : tilesJson)
@@ -46,6 +52,12 @@ bool TilesetResource::load(Json::Value& json)
 	//imagePath = Game::instance->makeFullDataPath(imagePath);
 	imagePath = std::filesystem::path(getParentPath(path) + "/" + imagePath).lexically_normal().generic_string();
 
+	if (imagePath.empty())
+	{
+		LOG_ERROR("Tileset '{}': empty image path", path);
+		return false;
+	}
+
 	return loadImage();
 }
 
@@ -63,10 +75,17 @@ bool TilesetResource::loadImage()
 		data = stbi_load(Game::instance->makeFullDataPath(imagePath).c_str(), &width, &height, &comp, 4);
 
 		if (!data)
+		{
+			LOG_ERROR("Cannot load tileset image '{}' ({})", imagePath, stbi_failure_reason());
+			image = nullptr;
 			return false;
+		}
 	}
 
 	image = Game::instance->graphics->atlas->addImage(imagePath, (Rgba32*)data, width, height);
+
+	if (data)
+		stbi_image_free(data);
 
 	return image != nullptr;
 }
@@ -79,6 +98,9 @@ void TilesetResource::unload()
 Rect TilesetResource::getTileRectTexCoord(u32 index)
 {
 	Rect rc;
+
+	if (!image || !image->valid || columns == 0 || tileHeight == 0 || image->height < tileHeight)
+		return rc;
 
 	u32 col = index % columns;
 	u32 row = index / columns;
@@ -121,6 +143,9 @@ void TilesetResource::updateAnimations(f32 deltaTime)
 		if (tile.second.frames.size())
 		{
 			tile.second.animationTimer += deltaTime;
+
+			if (tile.second.currentFrame >= tile.second.frames.size())
+				tile.second.currentFrame = 0;
 
 			if (tile.second.animationTimer >= tile.second.frames[tile.second.currentFrame].duration)
 			{

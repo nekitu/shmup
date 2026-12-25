@@ -1,0 +1,190 @@
+{
+  "name": "TealGunshipBoss",
+  "type": "Enemy",
+  "speed": 0.0,
+  "autoDeleteType": "None",
+  "script": "scripts/teal_gunship_boss",
+  "root": "hull",
+  "parameters":
+  {
+    "targetY": 108,
+    "swayWidth": 4,
+    "swayHeight": 3,
+    "swaySpeed": 1.2,
+    "phase2SpeedScale": 1.6,
+    "entryTime": 1.6,
+    "resumeCameraSpeed": 30
+  },
+  "stages":
+  [
+    {
+      "name": "stage0",
+      "triggerOnHealth": 100
+    },
+    {
+      "name": "stage1",
+      "triggerOnHealth": 50
+    },
+    {
+      "name": "stage2",
+      "triggerOnHealth": 0
+    }
+  ],
+  "sprites":
+  [
+    {
+      "name": "hull",
+      "sprite": "sprites/teal_gunship_hull",
+      "position": "0 0",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 500,
+      "collide": true,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "gunSpiral":
+        {
+          "position": "0 8",
+          "weapon": "weapons/boss2",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "smallTurretLeft",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_turret_small",
+      "position": "-63 -31.5",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "smallTurretLeft":
+        {
+          "position": "0 12",
+          "weapon": "weapons/gunship_gun",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "smallTurretRight",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_turret_small",
+      "position": "63 -31.5",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "smallTurretRight":
+        {
+          "position": "0 12",
+          "weapon": "weapons/gunship_gun",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "bigTurretLeft",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_turret",
+      "position": "-67.5 -1.5",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "bigTurretLeft":
+        {
+          "position": "0 18",
+          "weapon": "weapons/gunship_gun",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "bigTurretRight",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_turret",
+      "position": "67.5 -1.5",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "bigTurretRight":
+        {
+          "position": "0 18",
+          "weapon": "weapons/gunship_gun",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "gunLeft",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_gun",
+      "position": "-69 96",
+      "scale": "1 1",
+      "rotation": 0,
+      "horizontalFlip": true,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "gunLeft":
+        {
+          "position": "0 22",
+          "weapon": "weapons/gunship_cannon",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    },
+    {
+      "name": "gunRight",
+      "parent": "hull",
+      "sprite": "sprites/teal_gunship_gun",
+      "position": "69 96",
+      "scale": "1 1",
+      "rotation": 0,
+      "health": 0,
+      "collide": false,
+      "color": "0 0 0 1",
+      "hitColor": "1 0.4 0.4 1",
+      "weapons":
+      {
+        "gunRight":
+        {
+          "position": "0 22",
+          "weapon": "weapons/gunship_cannon",
+          "active": false,
+          "autoFire": true
+        }
+      }
+    }
+  ]
+}

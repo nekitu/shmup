@@ -73,10 +73,21 @@ void TilemapLayerResource::loadImage()
 	if (!Game::instance->prebakedAtlas)
 	{
 		imgData = stbi_load(Game::instance->makeFullDataPath(imagePath).c_str(), &imgWidth, &imgHeight, &comp, 4);
+
+		if (!imgData)
+		{
+			LOG_ERROR("Cannot load tilemap layer image: {} ({})", imagePath, stbi_failure_reason());
+			image = nullptr;
+			return;
+		}
+
 		LOG_INFO("Loaded layer image: {} {}x{}", imagePath, imgWidth, imgHeight);
 	}
 
 	image = Game::instance->graphics->atlas->addImage(imagePath, (Rgba32*)imgData, imgWidth, imgHeight);
+
+	if (imgData)
+		stbi_image_free(imgData);
 }
 
 void TilemapLayerResource::load(Json::Value& json)
@@ -231,13 +242,24 @@ bool TilemapResource::load(Json::Value& json)
 
 	auto layersArray = json.get("layers", Json::ValueType::arrayValue);
 
+	auto appendLayer = [](auto&& self, TilemapLayerResource& layer, std::vector<TilemapLayerResource>& out) -> void
+	{
+		if (layer.type == TilemapLayerResource::Type::Group)
+		{
+			for (auto& child : layer.layers)
+				self(self, child, out);
+		}
+		else
+			out.push_back(layer);
+	};
+
 	for (auto& layerJson : layersArray)
 	{
 		TilemapLayerResource layer;
 
 		layer.tilemapResource = this;
 		layer.load(layerJson);
-		layers.push_back(layer);
+		appendLayer(appendLayer, layer, layers);
 	}
 
 	auto tilesetsArray = json.get("tilesets", Json::ValueType::arrayValue);
@@ -252,6 +274,13 @@ bool TilemapResource::load(Json::Value& json)
 
 		info.tileset = Game::instance->resourceLoader->loadTileset(srcPath);
 		info.firstGid = tilesetJson.get("firstgid", 0).asInt();
+
+		if (!info.tileset)
+		{
+			LOG_ERROR("Tilemap '{}': failed to load tileset '{}'", path, srcPath);
+			return false;
+		}
+
 		tilesets.push_back(info);
 	}
 

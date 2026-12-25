@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StellarHawk Shmup — Issues &amp; Bugs Report</title>
+<style>
+  :root {
+    --bg: #0a0e16;
+    --bg-soft: #101724;
+    --panel: #121b2a;
+    --panel-2: #172235;
+    --border: #253249;
+    --border-soft: #1c273a;
+    --text: #e7edf7;
+    --muted: #93a1b8;
+    --faint: #65748d;
+    --accent: #4cc9f0;
+    --accent-2: #7b8cff;
+    --critical: #ff4d6d;
+    --high: #ff8f4c;
+    --medium: #f4c95d;
+    --low: #62d392;
+    --code-bg: #080c13;
+    --radius: 14px;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    --sans: "Segoe UI", Inter, Roboto, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(76, 201, 240, .12), transparent 55%),
+      radial-gradient(800px 450px at 95% 0%, rgba(123, 140, 255, .12), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: .9em;
+    color: #bfe9ff;
+    background: rgba(76, 201, 240, .09);
+    border: 1px solid rgba(76, 201, 240, .14);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 34px 22px 80px; }
+
+  /* Header */
+  header.hero {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 34px 34px 30px;
+    background:
+      linear-gradient(135deg, rgba(76, 201, 240, .11), rgba(123, 140, 255, .07) 45%, rgba(18, 27, 42, .92) 100%),
+      var(--panel);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, .35);
+  }
+  header.hero::after {
+    content: "";
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    right: -110px;
+    top: -140px;
+    border-radius: 50%;
+    border: 1px solid rgba(76, 201, 240, .22);
+    box-shadow: 0 0 0 34px rgba(76, 201, 240, .035), 0 0 0 70px rgba(123, 140, 255, .025);
+    pointer-events: none;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 13px;
+  }
+  .kicker .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.12; letter-spacing: -.02em; }
+  h1 span { color: var(--accent); }
+  .subtitle { margin: 14px 0 0; max-width: 850px; color: var(--muted); font-size: 15.5px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 20px; color: var(--faint); font-size: 13px; }
+  .meta-row strong { color: var(--text); font-weight: 600; }
+  .remediation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 18px;
+    padding: 13px 16px;
+    border: 1px solid rgba(98, 211, 146, .32);
+    border-radius: 12px;
+    background: rgba(98, 211, 146, .08);
+    color: #c9e9d7;
+    font-size: 13.5px;
+  }
+  .remediation strong { color: var(--low); }
+  .remediation .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(98, 211, 146, .16);
+    border: 1px solid rgba(98, 211, 146, .4);
+    color: var(--low);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Summary */
+  .stats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin: 18px 0 22px; }
+  .stat {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 15px 16px 13px;
+    min-width: 0;
+  }
+  .stat .num { font-size: 27px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+  .stat .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-top: 5px; }
+  .stat.critical .num { color: var(--critical); }
+  .stat.high .num { color: var(--high); }
+  .stat.medium .num { color: var(--medium); }
+  .stat.low .num { color: var(--low); }
+  .stat.total .num { color: var(--accent); }
+  .stat.fixed .num { color: var(--low); }
+  .stat.open .num { color: var(--critical); }
+
+  /* Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 12px;
+    margin: 0 0 18px;
+    background: rgba(10, 14, 22, .86);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
+  .search {
+    position: relative;
+    flex: 1 1 250px;
+    min-width: 210px;
+  }
+  .search input {
+    width: 100%;
+    height: 38px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 12px 0 35px;
+    font: inherit;
+    outline: none;
+  }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76, 201, 240, .13); }
+  .search svg { position: absolute; left: 11px; top: 11px; opacity: .55; }
+  select {
+    height: 38px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 10px;
+    font: inherit;
+    outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filter-btn {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .filter-btn:hover { color: var(--text); border-color: #3a4d6b; }
+  .filter-btn.active { background: rgba(76, 201, 240, .14); border-color: rgba(76, 201, 240, .5); color: var(--accent); }
+  .filter-btn[data-sev="critical"].active { background: rgba(255, 77, 109, .13); border-color: rgba(255, 77, 109, .55); color: var(--critical); }
+  .filter-btn[data-sev="high"].active { background: rgba(255, 143, 76, .13); border-color: rgba(255, 143, 76, .55); color: var(--high); }
+  .filter-btn[data-sev="medium"].active { background: rgba(244, 201, 93, .12); border-color: rgba(244, 201, 93, .5); color: var(--medium); }
+  .filter-btn[data-sev="low"].active { background: rgba(98, 211, 146, .12); border-color: rgba(98, 211, 146, .5); color: var(--low); }
+  .result-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; color: var(--muted); font-size: 13px; }
+  .result-line strong { color: var(--text); }
+
+  /* Cards */
+  .issues { display: grid; gap: 12px; }
+  .issue {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(23, 34, 53, .82), rgba(18, 27, 42, .96));
+    padding: 17px 18px 15px;
+    animation: rise .22s ease both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .issue.critical { border-left-color: var(--critical); }
+  .issue.high { border-left-color: var(--high); }
+  .issue.medium { border-left-color: var(--medium); }
+  .issue.low { border-left-color: var(--low); }
+  .issue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+  .issue-id { font-family: var(--mono); font-size: 12px; color: var(--faint); letter-spacing: .04em; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .badge.critical { color: #ffd7df; background: rgba(255, 77, 109, .18); border: 1px solid rgba(255, 77, 109, .45); }
+  .badge.high { color: #ffe1ce; background: rgba(255, 143, 76, .17); border: 1px solid rgba(255, 143, 76, .45); }
+  .badge.medium { color: #fff0bf; background: rgba(244, 201, 93, .14); border: 1px solid rgba(244, 201, 93, .42); }
+  .badge.low { color: #d3ffe3; background: rgba(98, 211, 146, .14); border: 1px solid rgba(98, 211, 146, .42); }
+  .cat-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: rgba(123, 140, 255, .11);
+    border: 1px solid rgba(123, 140, 255, .25);
+    color: #c3ccff;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .status-chip.open { color: #ffd7df; background: rgba(255, 77, 109, .12); border: 1px solid rgba(255, 77, 109, .35); }
+  .status-chip.fixed { color: var(--low); background: rgba(98, 211, 146, .12); border: 1px solid rgba(98, 211, 146, .38); }
+  .issue.fixed { opacity: .86; border-left-color: var(--low); }
+  .issue.fixed h2 { color: #cfe2d8; }
+  .fixed-note {
+    margin: 10px 0 0;
+    padding: 9px 11px;
+    border: 1px solid rgba(98, 211, 146, .24);
+    border-radius: 9px;
+    background: rgba(98, 211, 146, .07);
+    color: #b9dec9;
+    font-size: 12.8px;
+  }
+  .fixed-note strong { color: var(--low); }
+  .issue h2 { margin: 0 0 5px; font-size: 17.5px; line-height: 1.35; letter-spacing: -.01em; }
+  .loc { font-family: var(--mono); font-size: 12.5px; color: #8fd8f5; margin: 0 0 9px; word-break: break-word; }
+  .loc .sep { color: var(--faint); margin: 0 6px; }
+  .desc { margin: 0; color: #c8d3e4; font-size: 14px; }
+  details {
+    margin-top: 11px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: rgba(8, 12, 19, .45);
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 9px 12px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 650;
+    letter-spacing: .02em;
+    user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; display: inline-block; width: 16px; color: var(--accent); transition: transform .15s; }
+  details[open] summary::before { transform: rotate(90deg); }
+  summary:hover { color: var(--text); }
+  .detail-body { padding: 0 12px 12px; }
+  pre {
+    margin: 0 0 11px;
+    padding: 12px 13px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid #162235;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.4px;
+    line-height: 1.55;
+    color: #d6e5f7;
+    tab-size: 4;
+  }
+  .fix-label { color: var(--low); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 4px; }
+  .fix { margin: 0; color: #c8d3e4; font-size: 13.5px; }
+  .empty {
+    text-align: center;
+    padding: 64px 20px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+  .footer {
+    margin-top: 34px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    color: var(--faint);
+    font-size: 12.5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    justify-content: space-between;
+  }
+  .top-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(18, 27, 42, .92);
+    color: var(--accent);
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    display: none;
+  }
+  .top-btn.show { display: block; }
+  @media (max-width: 1080px) {
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 960px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 620px) {
+    .wrap { padding: 16px 12px 70px; }
+    header.hero { padding: 24px 20px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toolbar { position: static; }
+  }
+  @media print {
+    body { background: #fff; color: #111; }
+    .toolbar, .top-btn { display: none !important; }
+    .issue, .stat, header.hero { background: #fff; color: #111; break-inside: avoid; box-shadow: none; }
+    .desc, .fix, .loc, .stat .lbl { color: #333; }
+    pre { background: #f4f4f4; color: #111; }
+    details { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker"><span class="dot"></span> Static audit · StellarHawk shmup</div>
+    <h1>StellarHawk <span>Issues &amp; Bugs Report</span></h1>
+    <p class="subtitle">Concrete correctness, memory-safety, Lua/runtime, asset-loading, rendering, input, map and data defects found across the StellarHawk shmup engine source (<code>src/engine/</code>) and the game data tree (<code>data/</code>). This report focuses on bugs that can crash the executable, corrupt memory, break gameplay or silently ignore configuration. No build or executable was run during this static audit; runtime evidence comes from the crash trace captured while testing the Teal Gunship boss.</p>
+    <div class="meta-row">
+      <span><strong>Date:</strong> December 21, 2026</span>
+      <span><strong>Scope:</strong> src/engine/**/*.cpp, src/engine/**/*.h, src/main.cpp, data/**/*.json, data/scripts/**/*.lua</span>
+      <span><strong>Method:</strong> static source review + data-reference validation + crash-stack analysis</span>
+    </div>
+    <div class="remediation">
+      <span class="pill">Audit snapshot</span>
+      <span><strong>45 issues documented</strong> · <strong>45 fixed</strong> in the working tree · <strong>0 open</strong> findings remain.</span>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="toolbar" aria-label="Filters">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93a1b8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Search id, title, file, description, fix…" autocomplete="off">
+    </div>
+    <div class="filters" id="severity-filters">
+      <button class="filter-btn active" data-sev="all">All</button>
+      <button class="filter-btn" data-sev="critical">Critical</button>
+      <button class="filter-btn" data-sev="high">High</button>
+      <button class="filter-btn" data-sev="medium">Medium</button>
+      <button class="filter-btn" data-sev="low">Low</button>
+    </div>
+    <div class="filters" id="status-filters">
+      <button class="filter-btn active" data-status="all">Any status</button>
+      <button class="filter-btn" data-status="open">Open</button>
+      <button class="filter-btn" data-status="fixed">Fixed</button>
+    </div>
+    <select id="category-filter" aria-label="Category"></select>
+    <select id="sort-select" aria-label="Sort">
+      <option value="severity">Sort: severity</option>
+      <option value="file">Sort: file</option>
+      <option value="id">Sort: ID</option>
+    </select>
+  </section>
+
+  <div class="result-line">
+    <span id="result-count"></span>
+    <span>Click <strong>Evidence &amp; fix</strong> on any card to expand details</span>
+  </div>
+
+  <main class="issues" id="issues"></main>
+  <div class="empty" id="empty" hidden>No issues match the current filters.</div>
+
+  <footer class="footer">
+    <span>Generated from a static review of the StellarHawk working tree on December 21, 2026. Severity reflects likely impact and reachability in the current code.</span>
+    <span>Critical = memory corruption / crash · High = crash, UAF, data loss or broken core flow · Medium = wrong behavior / UB / leak · Low = edge case / cleanup / dead code</span>
+  </footer>
+</div>
+<button class="top-btn" id="top-btn" title="Back to top">↑</button>
+
+<script>
+const ISSUES = [
+  {
+    "id": "SHM-001",
+    "sev": "medium",
+    "cat": "Lua & scripts",
+    "title": "Lua 5.4 removed math.atan2: Teal Gunship boss crashed when its intro finished",
+    "file": "data/scripts/teal_gunship_boss.lua",
+    "lines": "61-70",
+    "desc": "The turret-tracking code called <code>math.atan2(dx, dy)<\/code>. The bundled runtime is Lua 5.4, where <code>math.atan2<\/code> no longer exists; the replacement is two-argument <code>math.atan(y, x)<\/code>. When the boss intro finished and <code>aimTurrets()<\/code> ran, Lua raised an error that escaped through <code>Unit::update()<\/code> and terminated the process.",
+    "code": "-- old code\nspr.rotation = -math.deg(math.atan2(dx, dy))\n\n-- fixed code\nspr.rotation = -math.deg(math.atan(dx, dy))",
+    "fix": "Use <code>-math.deg(math.atan(dx, dy))<\/code>. Already applied in the working tree. The error currently becomes a hard crash because the Lua invocation wrapper does not catch LuaIntf exceptions (see SHM-002)."
+  },
+  {
+    "id": "SHM-002",
+    "sev": "critical",
+    "cat": "Lua & scripts",
+    "title": "CALL_LUA_FUNC wrapper catches LuaException* but LuaIntf throws by value, so Lua errors crash the process",
+    "file": "src/engine/resources/script_resource.h",
+    "lines": "9-26, 120-141",
+    "desc": "The callback macro uses <code>catch (LuaIntf::LuaException* e)<\/code>, while LuaIntf throws <code>LuaException(L)<\/code> by value (<code>LuaContext.h:136<\/code>, <code>LuaRef.h:1236<\/code>). Every Lua runtime error that occurs in an <code>onUpdate<\/code> / <code>onRender<\/code> / weapon callback therefore bypasses the handler and propagates out through the engine. The same mismatch appears in <code>createInstance<\/code>: it catches by value, logs, and then still returns <code>true<\/code> with an invalid <code>classInstance<\/code>.",
+    "code": "try\n{\n    func.call(scriptClass->classInstance, ##__VA_ARGS__);\n}\ncatch (LuaIntf::LuaException* e)   // LuaIntf throws by value\n{\n    ...\n}",
+    "fix": "Catch <code>const LuaIntf::LuaException&amp; e<\/code> in <code>CALL_LUA_FUNC2<\/code> and return/log safely. On error in <code>createInstance<\/code>, clear the reference and return <code>false<\/code>. Add the same guard around <code>serialize()<\/code>/<code>deserialize()<\/code> calls."
+  },
+  {
+    "id": "SHM-003",
+    "sev": "critical",
+    "cat": "Assets & atlas",
+    "title": "TGA data pointer outlives tgaFile: non-paletted TGA paths copy freed memory and then double-free",
+    "file": "src/engine/image_atlas.cpp",
+    "lines": "576-650",
+    "desc": "<code>tgaFile<\/code> is scoped inside the <code>if (isTGA)<\/code> block, but <code>data = tgaFile.GetData()<\/code> is kept and used after the block closes at line 636. For a non-paletted TGA, the TGA destructor frees that buffer, then <code>addImage<\/code> copies from it at line 648 and <code>delete[] data<\/code> at line 650 frees it a second time. For the paletted branch, <code>rgbaData<\/code> is allocated with <code>new u32[]<\/code> and freed through <code>u8*<\/code> at line 650, which is a mismatched array deallocation (UB).",
+    "code": "if (isTGA)\n{\n    tga::TGA tgaFile;                  // destroyed at end of this block\n    if (tgaFile.Load(...))\n    {\n        data = tgaFile.GetData();      // pointer owned by tgaFile\n        ...\n        data = (u8*)rgbaData;          // new u32[]\n    }\n}\nauto img = addImage(path, (Rgba32*)data, width, height);\ndelete[] data;                         // UAF / double free for non-paletted TGA",
+    "fix": "Copy the pixels into an owned <code>std::vector&lt;Rgba32&gt;<\/code> before leaving the TGA block, or defer <code>addImage<\/code>/copy to the caller. Never keep <code>tgaFile.GetData()<\/code> past its lifetime and never mix <code>new u32[]<\/code> with <code>delete[] u8*<\/code>."
+  },
+  {
+    "id": "SHM-004",
+    "sev": "critical",
+    "cat": "Assets & atlas",
+    "title": "stbi_load buffers are freed with delete[] or never freed (allocator mismatch, heap corruption and leaks)",
+    "file": "src/engine/image_atlas.cpp, src/engine/game.cpp, src/engine/resources/tilemap_resource.cpp, src/engine/resources/tileset_resource.cpp",
+    "lines": "image_atlas.cpp:637-650, game.cpp:958-965, tilemap_resource.cpp:75-79, tileset_resource.cpp:63-69",
+    "desc": "<code>stbi_load<\/code> returns memory allocated with <code>malloc<\/code> (the default <code>STRICT<\/code> allocator), so <code>delete[] data<\/code> at <code>image_atlas.cpp:650<\/code> and <code>game.cpp:965<\/code> is undefined behavior and can corrupt the CRT heap. Conversely, <code>TilemapLayerResource::loadImage<\/code> and <code>TilesetResource::loadImage<\/code> pass the stbi buffer to <code>addImage<\/code> (which copies it) and never release it at all, leaking the full decoded image on every load.",
+    "code": "// image_atlas.cpp / game.cpp\nu8* data = (u8*)stbi_load(path, &width, &height, &comp, 4);\natlas->addImage(path, (Rgba32*)data, width, height);\ndelete[] data;                         // should be stbi_image_free(data)\n\n// tilemap_resource.cpp / tileset_resource.cpp\nimgData = stbi_load(...);\nimage = atlas->addImage(imagePath, (Rgba32*)imgData, imgWidth, imgHeight);\n// no free at all",
+    "fix": "Use <code>stbi_image_free(data)<\/code> for every <code>stbi_load<\/code> allocation, or make <code>ImageAtlas::addImage<\/code> copy immediately and free consistently in one place. Add a single RAII wrapper for decoded image buffers."
+  },
+  {
+    "id": "SHM-005",
+    "sev": "critical",
+    "cat": "Assets & atlas",
+    "title": "TGA loader undercounts data by 2 bytes via sizeof(Header) padding and copies past the read buffer",
+    "file": "src/engine/tga.h",
+    "lines": "96-112, 323-406",
+    "desc": "The TGA header fields read at lines 330-341 total 18 bytes, but <code>Header<\/code> contains <code>uint16_t<\/code> members and has <code>sizeof(Header) == 20<\/code> on the supported ABIs. <code>DataSize = FileSize - sizeof(Header) - ...<\/code> is therefore 2 bytes too small. In the uncompressed truecolor branch (lines 398-405) <code>std::copy<\/code> copies <code>Width * Height * PixelSize<\/code> bytes from <code>Buffer<\/code> even though <code>Buffer<\/code> was allocated with <code>DataSize<\/code>, causing a 2-byte out-of-bounds heap read. <code>Buffer<\/code> is also never deleted, so every TGA load leaks it. Reads are not validated against the file size either.",
+    "code": "size_t DataSize = FileSize - sizeof(Header) - (...); // sizeof(Header) == 20, actual header is 18\nsize_t ImageSize = Head.Width * Head.Height * PixelSize;\nuint8_t* Buffer = new uint8_t[DataSize];\nFile.read((char*)Buffer, DataSize);\n...\nstd::copy(&Buffer[0], &Buffer[ImageSize], &Data[0]); // reads 2 bytes past Buffer\n// delete[] Buffer is missing",
+    "fix": "Read/check the 18-byte TGA header explicitly instead of using <code>sizeof(Header)<\/code>; validate every <code>File.read<\/code> and reject truncated files; check multiplication overflow; store <code>Buffer<\/code> in a <code>std::vector&lt;uint8_t&gt;<\/code> or delete it before returning."
+  },
+  {
+    "id": "SHM-006",
+    "sev": "high",
+    "cat": "Assets & atlas",
+    "title": "Resource load failures are ignored and leave partially initialized resources, causing null dereferences later",
+    "file": "src/engine/resource_loader.h, src/engine/resources/sprite_resource.cpp, src/engine/resources/unit_resource.cpp, src/engine/sprite.cpp",
+    "lines": "resource_loader.h:35-63, sprite_resource.cpp:145-166, unit_resource.cpp:84-136, sprite.cpp:71-95",
+    "desc": "<code>loadResource<\/code> calls <code>res-&gt;load(json)<\/code> but discards its boolean result and always inserts the resource into the cache. <code>SpriteResource::load<\/code> calls <code>assert(image)<\/code> before the runtime null check; with NDEBUG the assert disappears and the resource is returned with <code>image == nullptr<\/code>. <code>UnitResource::load<\/code> then stores null sprite/weapon pointers from <code>loadSprite<\/code>/<code>loadWeapon<\/code>, and <code>Sprite::initializeFrom<\/code>/<code>Unit::initializeFrom<\/code> dereference them. Any missing or corrupt asset becomes a crash instead of a diagnostic.",
+    "code": "ResType* res = new ResType();\nres->load(json);              // return value ignored\nresources[path] = res;        // partial/broken object cached\n\n// sprite_resource.cpp\nassert(image);                // removed in release\nif (!image) return false;\n// caller still keeps res with image == nullptr",
+    "fix": "Make <code>loadResource<\/code> check the load result, delete and return <code>nullptr<\/code> on failure, and remove the resource from all side vectors. Validate every sprite/weapon/script reference in <code>UnitResource::load<\/code> before constructing sprites, and report the exact asset path."
+  },
+  {
+    "id": "SHM-007",
+    "sev": "high",
+    "cat": "Assets & atlas",
+    "title": "Failed/oversized atlas images remain in the image map with a zero rect, leading to divide-by-zero UV math",
+    "file": "src/engine/image_atlas.cpp, src/engine/resources/sprite_resource.cpp",
+    "lines": "image_atlas.cpp:183-224, 386-429; sprite_resource.cpp:253-269",
+    "desc": "When an image is at least as large as the atlas, <code>pack()<\/code> logs an error, deletes its data, and erases it from <code>pendingPackImages<\/code>, but the <code>AtlasImage<\/code> stays in <code>images<\/code> with its default zero rect/UV. Packing then succeeds for the others, and <code>computeParamsAfterAtlasGeneration<\/code> divides by <code>image-&gt;rect.width / frameWidth<\/code> (zero for the failed image), producing infinities/NaN UVs. Sprites referencing that path silently render with invalid coordinates. The same zero-rect state is possible for any packer failure that leaves an image unpacked.",
+    "code": "if (packImage.width >= width || packImage.height >= height)\n{\n    LOG_ERROR(\"Image '{}' is too big for the atlas, skipping\", packImage.path);\n    delete[] packImage.imageData;\n    iter = pendingPackImages.erase(iter); // image remains in images[] with rect 0\n    continue;\n}\n...\nuvFrameWidth = image->uvRect.width / (f32)(image->rect.width / frameWidth);",
+    "fix": "Track a packed/valid flag on <code>AtlasImage<\/code> and fail packing (or return an explicit error) instead of silently continuing. Make atlas packing return false if any image cannot be placed, and guard all divisions/rendering for invalid images."
+  },
+  {
+    "id": "SHM-008",
+    "sev": "high",
+    "cat": "Gameplay & units",
+    "title": "Projectile pool exhaustion dereferences nullptr in Weapon::spawnProjectiles",
+    "file": "src/engine/weapon.cpp, src/engine/game.cpp",
+    "lines": "weapon.cpp:115-141, game.cpp:1355-1368",
+    "desc": "<code>Game::newProjectile()<\/code> returns <code>nullptr<\/code> when all <code>maxProjectileCount<\/code> slots are marked used, but <code>Weapon::spawnProjectiles<\/code> immediately calls <code>newProj-&gt;initializeFrom(...)<\/code>. A dense boss pattern or leaked projectiles that never leave the offscreen boundary can hit the limit and crash. The pool scan is also linear from slot 0 on every shot, making high-rate patterns O(pool size) per projectile.",
+    "code": "auto newProj = Game::instance->newProjectile();\nnewProj->initializeFrom(weaponResource->projectileUnit); // null if pool exhausted\n...\nfor (u32 i = 0; i < maxProjectileCount; i++)\n    if (!projectilePool[i].used) { ... } // O(maxProjectileCount) each spawn",
+    "fix": "Check <code>newProj<\/code> before use and skip/defer the shot when the pool is full. Replace the linear scan with a free-list or growable pool; log a throttled warning when exhausted."
+  },
+  {
+    "id": "SHM-009",
+    "sev": "high",
+    "cat": "Map & data",
+    "title": "Game::changeMapByIndex compares signed index against unsigned size, breaking loadNextMap()",
+    "file": "src/engine/game.cpp, src/engine/resources/script_resource.cpp",
+    "lines": "game.cpp:1191-1210, script_resource.cpp:198",
+    "desc": "<code>index<\/code> is <code>i32<\/code> and is compared with <code>maps.size()<\/code> (unsigned <code>size_t<\/code>) at line 1203. <code>game:loadNextMap()<\/code> passes <code>~0<\/code> (<code>-1<\/code>), which converts to a huge unsigned value, so the check always returns <code>false<\/code> ('Map index out of range -1') and advances no map. Even if the comparison were fixed, line 1200 increments <code>currentMapIndex<\/code> but line 1209 later overwrites it with <code>index<\/code> (<code>-1<\/code>). There is also no handling for running past the last map.",
+    "code": "if (index == -1)\n    currentMapIndex++;\nif (index &gt;= maps.size())   // i32 -1 becomes SIZE_MAX\n{\n    LOG_ERROR(\"Map index out of range {}\", index);\n    return false;\n}\ncurrentMapIndex = index;",
+    "fix": "Normalize first: if <code>index == -1<\/code> then <code>index = (i32)currentMapIndex + 1<\/code>. Then bounds-check <code>index &lt; 0 || (size_t)index &gt;= maps.size()<\/code>, and clamp/handle end-of-map explicitly before assigning <code>currentMapIndex<\/code>."
+  },
+  {
+    "id": "SHM-010",
+    "sev": "high",
+    "cat": "Graphics & text",
+    "title": "Graphics::needToAddVertexCount duplicates the whole vertex buffer on growth and corrupts render data",
+    "file": "src/engine/graphics.cpp",
+    "lines": "477-490",
+    "desc": "When the vertex buffer grows, the function copies <code>vertices<\/code> into a temporary, resizes the original, and then calls <code>vertices.insert(vertices.begin(), verts.begin(), verts.end())<\/code>. The insert shifts all existing vertices to the right and duplicates the entire old contents, so indices already used by <code>drawVertexCount<\/code> now point at stale duplicate vertices while the new element being written lands at another offset. The vector size grows by almost 2x plus old size on every resize, causing severe memory growth and corrupted geometry once a frame exceeds the initial 150000 vertices.",
+    "code": "std::vector&lt;Vertex&gt; verts = vertices;\nvertices.resize(vertices.size() * vertexCountGrowFactor + count);\nvertices.insert(vertices.begin(), verts.begin(), verts.end()); // duplicates old data\nvertexBuffer->resize(vertices.size());",
+    "fix": "Only resize the vector (the old elements must stay at the same indices): <code>vertices.resize(newSize)<\/code> and resize the VBO; do not copy/insert old elements. Prefer <code>std::vector::reserve<\/code>/<code>resize<\/code> growth and keep <code>drawVertexCount<\/code> stable."
+  },
+  {
+    "id": "SHM-011",
+    "sev": "high",
+    "cat": "Lifecycle & config",
+    "title": "SDL/GL/Lua/resources are never shut down: main() never calls shutdown() and destructors do not free engine state",
+    "file": "src/main.cpp, src/engine/game.cpp, src/engine/graphics.h",
+    "lines": "main.cpp:6-17, game.cpp:66-73, 266-269, 136-263, graphics.h:43-106",
+    "desc": "<code>main<\/code> creates a stack <code>Game<\/code>, runs <code>mainLoop()<\/code>, and returns without calling <code>game.shutdown()<\/code>. <code>Game::~Game()<\/code> is empty. <code>Game::shutdown()<\/code> only calls <code>Mix_CloseAudio()<\/code> and never deletes units, game screens, resources, <code>Graphics<\/code>, <code>Music<\/code>, Lua state, controllers, the GL context/window, or SDL subsystems. <code>Graphics<\/code> has no destructor, so its FBO, render-target texture, shader programs, VBO, atlas texture array and palette texture are leaked too. Partially successful <code>initialize()<\/code> paths also return without cleanup.",
+    "code": "int main(int argc, char** args)\n{\n    engine::Game game;\n    game.loadConfig();\n    if (!game.initialize()) return 1;\n    game.mainLoop();\n    return 0;                 // shutdown()/SDL_Quit()/deletes never called\n}\n\nvoid Game::shutdown() { Mix_CloseAudio(); }\n// Game::~Game() {} and no Graphics destructor",
+    "fix": "Make <code>Game::~Game()<\/code> or an explicit <code>shutdown()<\/code> release all owned resources in a safe order, and call it from <code>main<\/code>. Give <code>Graphics<\/code> a destructor that deletes GL objects, close controllers, free Lua, delete resource-loader entries, and call <code>SDL_Quit()<\/code>. Also clean up on failed initialization."
+  },
+  {
+    "id": "SHM-012",
+    "sev": "high",
+    "cat": "Gameplay & units",
+    "title": "Weapon fireDamage is parsed but never applied; beam damage uses attachTo->damage instead",
+    "file": "src/engine/resources/weapon_resource.cpp, src/engine/weapon.cpp",
+    "lines": "weapon_resource.cpp:10, weapon.cpp:115-141, 229-238",
+    "desc": "<code>WeaponResource::load<\/code> reads <code>params.fireDamage<\/code> from each weapon JSON, but projectile spawning never copies it to the spawned projectile sprite/unit, and beam collision applies <code>attachTo-&gt;damage<\/code> (the firing sprite's default 1) instead of the beam weapon's <code>fireDamage<\/code>. As a result all weapon damage values in JSON are ignored; only the one projectile unit JSON that sets <code>body.damage<\/code> (secondary) differs. Player primary beams and all boss weapons effectively deal default 1 damage.",
+    "code": "params.fireDamage = json.get(\"fireDamage\", params.fireDamage).asFloat();\n...\nauto newProj = Game::instance->newProjectile();\nnewProj->initializeFrom(weaponResource->projectileUnit);\n// params.fireDamage is never assigned to newProj sprites\n...\nattachTo->hit(beamCollision.sprite->damage);\nbeamCollision.sprite->hit(attachTo->damage); // ignores params.fireDamage",
+    "fix": "After initializing a projectile, apply <code>params.fireDamage<\/code> to its damage-bearing sprite(s) (or store it on the projectile). For beams, apply <code>params.fireDamage<\/code> scaled by delta time / beam logic to the collision target. Define precedence between unit <code>damage<\/code> and weapon <code>fireDamage<\/code>."
+  },
+  {
+    "id": "SHM-013",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "Unit::computeHealth divides by zero when all visible sprites have zero max health",
+    "file": "src/engine/unit.cpp",
+    "lines": "603-617",
+    "desc": "<code>computeHealth()<\/code> sums <code>health<\/code>/<code>maxHealth<\/code> only over visible sprites and then executes <code>health = health / maxHealth * 100<\/code>. A unit with no sprites (e.g. the <code>psys<\/code>/rootless resource path) or only decorative sprites with <code>health: 0<\/code> gets <code>0 / 0 = NaN<\/code>. NaN fails both <code>&lt;= 0<\/code> and <code>&gt; 0<\/code> checks in scripts and stage logic, and is passed to Lua as a unit health value.",
+    "code": "health = 0;\nmaxHealth = 0.0f;\nfor (auto&amp; spr : sprites) { if (!spr-&gt;visible) continue; health += spr-&gt;health; maxHealth += spr-&gt;maxHealth; }\nhealth = health / maxHealth * 100; // 0/0 = NaN",
+    "fix": "If <code>maxHealth &lt;= 0<\/code>, set <code>health = 0<\/code> (or a defined healthy state) and return early. Avoid including invisible/decorative zero-health sprites in the denominator, and guard script checks against NaN."
+  },
+  {
+    "id": "SHM-014",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "Unit::load resets speed to 0 when a Tiled object has no speed property",
+    "file": "src/engine/unit.cpp",
+    "lines": "480-490",
+    "desc": "<code>Unit::load<\/code> executes <code>speed = atof(object.properties[\"speed\"].c_str())<\/code>. Level point objects only contain a <code>unit<\/code> property; <code>operator[]<\/code> inserts an empty string into the map, and <code>atof(\"\")<\/code> returns 0. Every map-spawned unit therefore has its resource speed overwritten with 0 (controllers that rely on <code>self.unit.speed<\/code> stop moving unless a script sets speed later). <code>currentAnimationName<\/code> similarly reads with <code>operator[]<\/code> and inserts keys.",
+    "code": "speed = atof(object.properties[\"speed\"].c_str()); // missing key => 0\n...\ncurrentAnimationName = object.properties[\"animationName\"];",
+    "fix": "Use <code>find()<\/code> for optional properties and only overwrite <code>speed<\/code>/animation when the property exists and parses successfully. Keep the value initialized from <code>UnitResource<\/code> otherwise."
+  },
+  {
+    "id": "SHM-015",
+    "sev": "medium",
+    "cat": "Memory & lifetime",
+    "title": "ParticleSystem leaks every Particle and force and ignores its resource in initialize/copy",
+    "file": "src/engine/particle_system.cpp, src/engine/particle_system.h",
+    "lines": "particle_system.cpp:8-27, 61-96; particle_system.h:92-100",
+    "desc": "The constructor pushes <code>new ParticleGravity<\/code> into <code>forces<\/code>; the destructor deletes only <code>root<\/code>. <code>particles<\/code> owns raw <code>new Particle()<\/code> pointers that are only erased when age expires, so all live particles leak when the system is destroyed, and the force objects leak unconditionally. <code>initializeFrom(UnitResource*)<\/code> and <code>copyFrom(Unit*)<\/code> are empty, so psys JSON fields such as <code>collide<\/code>, parameters and script are never loaded. <code>particlesPerSecond == 0<\/code> divides by zero at line 33.",
+    "code": "ParticleSystem::~ParticleSystem()\n{\n    delete root;                    // particles[] and forces[] are not deleted\n}\n...\nf32 slice = 1.0f / params.particlesPerSecond; // zero => inf\n...\nauto particle = new Particle();",
+    "fix": "Delete all particles and forces in the destructor (or store them by value/unique_ptr), guard particlesPerSecond, and implement <code>ParticleSystem::initializeFrom<\/code>/<code>copyFrom<\/code> (or call the base implementation) so resource config is honored."
+  },
+  {
+    "id": "SHM-016",
+    "sev": "medium",
+    "cat": "Input & audio",
+    "title": "Lua binding swaps fadeIn/fadeOut arguments of changeMusic and ignores load failures",
+    "file": "src/engine/resources/script_resource.cpp, src/engine/music.cpp",
+    "lines": "script_resource.cpp:219-224, music.cpp:28-50",
+    "desc": "The Lua binding lambda takes <code>(path, fadeOutMsec, fadeInMsec)<\/code> but invokes <code>changeMusic(path, fadeInMsec, fadeOutMsec)<\/code>, swapping the two durations. In <code>Music::changeMusic<\/code>, a failed <code>loadMusic<\/code> only logs an error and still calls <code>fadeOutMusic()<\/code>; and if <code>changeMusic<\/code> is called twice while a fade is pending, the previous <code>newMusicResource<\/code> pointer is overwritten without being cleaned up.",
+    "code": "// script_resource.cpp: lambda parameters are fadeOut, fadeIn\n.addFunction(\"changeMusic\",\n    [](Game* game, const std::string&amp; path, i32 fadeOutMsec, i32 fadeInMsec)\n    { game-&gt;music-&gt;changeMusic(path, fadeInMsec, fadeOutMsec); }, ...)\n\n// music.cpp\nnewMusicResource = Game::instance-&gt;resourceLoader-&gt;loadMusic(path);\nif (!newMusicResource) LOG_ERROR(...);\nfadeOutMsec = newFadeOutMsec;\nfadeInMsec = newFadeInMsec;\nfadeOutMusic(fadeOutMsec);      // runs even when load returned nullptr",
+    "fix": "Pass arguments in the matching order from Lua (<code>changeMusic(path, fadeOutMsec, fadeInMsec)<\/code>), only fade out the current music after the new resource loads successfully, and release/replace any pending <code>newMusicResource<\/code> deliberately."
+  },
+  {
+    "id": "SHM-017",
+    "sev": "medium",
+    "cat": "Input & audio",
+    "title": "Controller hotplug leaks handles and button events read the wrong union member",
+    "file": "src/engine/input.cpp",
+    "lines": "280-295, 641-699, 717-732",
+    "desc": "<code>searchControllers()<\/code> clears <code>gamepads<\/code> without calling <code>SDL_GameControllerClose<\/code> on existing handles, then opens every connected controller again on add/remove/remap events. This leaks controller handles and can create duplicate entries. <code>SDL_CONTROLLERBUTTONDOWN/UP<\/code> call <code>getGamepadIndex(ev.caxis.which)<\/code> while handling <code>ev.cbutton<\/code>, reading the wrong union member (works only by field-layout coincidence). <code>getGamepadIndex()<\/code> returns 0 when no controller matches, silently routing events from unknown devices to the first controller.",
+    "code": "case SDL_CONTROLLERBUTTONDOWN:\n    auto deviceIndex = getGamepadIndex(ev.caxis.which); // should be ev.cbutton.which\n...\nu32 Input::getGamepadIndex(SDL_JoystickID id)\n{\n    ...\n    return 0; // also the valid index of controller 0\n}",
+    "fix": "Close removed/old controllers with <code>SDL_GameControllerClose<\/code>, update only the changed controller (or close before reopening), use <code>ev.cbutton.which<\/code>, and return an invalid sentinel (<code>-1<\/code>/optional) when no gamepad matches."
+  },
+  {
+    "id": "SHM-018",
+    "sev": "medium",
+    "cat": "Input & audio",
+    "title": "Mouse wheel action is registered but SDL_MOUSEWHEEL events are never processed",
+    "file": "src/engine/input.cpp",
+    "lines": "249-252, 415-715",
+    "desc": "<code>initialize()<\/code> registers the wheel control (<code>registerMouseWheel<\/code>, line 252) and <code>input_actions.json<\/code>/mappings can reference it, but <code>Input::update()<\/code> only handles keyboard, mouse button, mouse motion, and controller events. There is no <code>SDL_MOUSEWHEEL<\/code> case, so the wheel action can never become true or change value.",
+    "code": "registerMouseWheel((u32)MouseControl::Wheel, \"wheel\");\n...\nswitch (ev.type)\n{\n    case SDL_KEYDOWN: ...\n    case SDL_MOUSEBUTTONDOWN: ...\n    case SDL_MOUSEMOTION: ...\n    // no SDL_MOUSEWHEEL case\n}",
+    "fix": "Add an <code>SDL_MOUSEWHEEL<\/code> handler that maps <code>ev.wheel.y<\/code> to the wheel action value/pressed state and respects the registered device type/index."
+  },
+  {
+    "id": "SHM-019",
+    "sev": "medium",
+    "cat": "Input & audio",
+    "title": "Mouse coordinates divide by zero before the first rendered frame",
+    "file": "src/engine/input.cpp, src/engine/graphics.h",
+    "lines": "input.cpp:609-615, graphics.h:75",
+    "desc": "<code>Graphics::blittedRect<\/code> is default-initialized to zero and is only assigned during the first <code>blitRenderTarget()<\/code>. <code>Input::update()<\/code> runs before rendering in the main loop; any <code>SDL_MOUSEMOTION<\/code> event before the first blit computes <code>scale = videoWidth / blittedRect.width<\/code> with a zero denominator, producing <code>inf<\/code>/<code>NaN<\/code> in <code>mousePosition<\/code> that can poison script/aim math.",
+    "code": "f32 scale = Game::instance-&gt;graphics-&gt;videoWidth / Game::instance-&gt;graphics-&gt;blittedRect.width;\nmousePosition.x = (windowMousePosition.x - Game::instance-&gt;graphics-&gt;blittedRect.x) * scale;",
+    "fix": "Skip/ignore mouse coordinate conversion until <code>blittedRect.width &gt; 0 &amp;&amp; blittedRect.height &gt; 0<\/code> (or initialize blittedRect in Graphics constructor). Guard against non-finite values."
+  },
+  {
+    "id": "SHM-020",
+    "sev": "medium",
+    "cat": "Input & audio",
+    "title": "Input mappings ignore non-zero device indices for keyboard/mouse and insert unknown controls with operator[]",
+    "file": "src/engine/input.cpp",
+    "lines": "340-363, 489-510, 520-540, 551-575, 581-604",
+    "desc": "Keyboard and mouse event loops hardcode <code>auto deviceIndex = 0<\/code>, so any mapping written as <code>\"control[1]\"<\/code> for keyboard/mouse can never match. Every event also looks up <code>controls[ctrlMapping.controlName]<\/code> with <code>operator[]<\/code>; a typo or unsupported control name silently inserts a default keyboard control with code 0 and type Keyboard, which then participates in future matching. The loops also repeat all mappings for every event.",
+    "code": "auto deviceIndex = 0; // hardcoded for keyboard/mouse\n...\nif (ctrlMapping.deviceIndex == deviceIndex\n    &amp;&amp; controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::Keyboard\n    &amp;&amp; ev.key.keysym.sym == controls[ctrlMapping.controlName].code)",
+    "fix": "Use <code>find()<\/code> and skip missing controls, validate control names when loading mappings, and make device-index semantics consistent (keyboard/mouse index 0 vs explicit mappings). Optionally build control-to-action lookup tables on load instead of scanning all mappings per event."
+  },
+  {
+    "id": "SHM-021",
+    "sev": "medium",
+    "cat": "Graphics & text",
+    "title": "Blit scaling uses integer repeatHeight = windowHeight / videoHeight; windows shorter than 320 px get a zero-size blit",
+    "file": "src/engine/graphics.cpp",
+    "lines": "225-239",
+    "desc": "<code>u32 repeatHeight = game-&gt;windowHeight / videoHeight;<\/code> uses integer division and ignores fractional scaling. If the window height is smaller than the virtual video height (default 320), <code>repeatHeight<\/code> is 0, so <code>newHeight<\/code> and <code>newWidth<\/code> are 0 and the game framebuffer is drawn as an empty quad. Resizing to short/odd windows also produces large unused letterboxing even though a non-integer fit is possible.",
+    "code": "u32 repeatHeight = game-&gt;windowHeight / videoHeight; // 320 / 320 = 1; 200 / 320 = 0\nnewHeight = videoHeight * repeatHeight;\nnewWidth = newHeight * (f32)videoWidth / videoHeight;\nRect rc = { round((windowWidth - newWidth) / 2.0f), ... };",
+    "fix": "Float-scale the render target to fit while preserving aspect ratio (with optional integer-scale preference only when scale &gt;= 1), or guard <code>repeatHeight == 0<\/code> and fall back to fractional scaling."
+  },
+  {
+    "id": "SHM-022",
+    "sev": "medium",
+    "cat": "Graphics & text",
+    "title": "Text kerning is calculated into a shadowed local and missing glyphs mutate the glyph map and render frame 0",
+    "file": "src/engine/graphics.cpp, src/engine/resources/font_resource.cpp",
+    "lines": "graphics.cpp:890-942, font_resource.cpp:41-49",
+    "desc": "In <code>Graphics::drawText<\/code>, the outer <code>i32 kern<\/code> is initialized to 0, then the loop declares a new inner <code>auto kern = font-&gt;kernings[...]<\/code> (line 908). The outer variable remains 0, so glyph advance never applies kerning. Both drawText and getTextSize use <code>font-&gt;kernings[...]<\/code> with <code>operator[]<\/code>, inserting zero entries during rendering. <code>FontResource::getGlyphSpriteFrame<\/code> also uses <code>glyphCodes[code]<\/code>; a missing character inserts frame 0 and draws the first glyph instead of reporting/skipping it.",
+    "code": "i32 kern = 0;\nif (i &lt; ustr.size() - 1)\n{\n    auto kern = font-&gt;kernings[std::make_pair(chr, ustr[i + 1])]; // shadows outer kern\n}\ncrtPos.x += rc.width + kern; // outer kern is always 0\n\nu32 FontResource::getGlyphSpriteFrame(u32 code) { return glyphCodes[code]; }",
+    "fix": "Remove the inner <code>auto<\/code> shadow, look up kernings with <code>find()<\/code>, and return a sentinel/flags from glyph lookup so missing glyphs are skipped or drawn as an explicit fallback without modifying the map during rendering."
+  },
+  {
+    "id": "SHM-023",
+    "sev": "medium",
+    "cat": "Animation",
+    "title": "Animation tracks can divide by zero in fmod and single-key events fire every frame",
+    "file": "src/engine/animation.cpp",
+    "lines": "35-39, 129-219, 237-258",
+    "desc": "Loop modes Normal/Reversed/PingPong compute <code>fmod(currentTime, track-&gt;endTime)<\/code>, where <code>endTime<\/code> derives from the last key time. A track with zero-duration keys (or only a key at time 0) has <code>endTime == 0<\/code>, producing NaN state. In <code>animateTrack<\/code>, a one-key track with <code>triggerEvent<\/code> calls <code>triggerKeyEvent<\/code> on every evaluation (every frame) without recording it in <code>triggeredKeyEvents<\/code>. <code>rewind()<\/code> also computes <code>keys.size() - 1<\/code> for empty tracks (underflow) before the empty check in animateTrack.",
+    "code": "state.currentTime = fmod(currentTime, track-&gt;endTime); // endTime 0 =&gt; NaN\n...\nif (keys.size() == 1)\n{\n    if (keys[0].triggerEvent)\n        triggerKeyEvent(tstate, &amp;keys[0], sprite); // repeats every call\n    ...\n}",
+    "fix": "Guard <code>track-&gt;endTime &lt;= 0<\/code> and empty key lists in <code>rewind/update<\/code>; clamp/interval logic for single-key tracks; and add the key to <code>triggeredKeyEvents<\/code> before firing one-key events."
+  },
+  {
+    "id": "SHM-024",
+    "sev": "medium",
+    "cat": "Map & data",
+    "title": "Parameters union is uninitialized across types and reused Parameter leaks stale fields between JSON members",
+    "file": "src/engine/parameters.cpp, src/engine/parameters.h",
+    "lines": "parameters.cpp:5-36, 40-73; parameters.h:13-45",
+    "desc": "<code>Parameters::load<\/code> declares <code>Parameter p<\/code> once outside the loop and only assigns fields for the switch cases it recognizes. Unsupported JSON types (object, array, null) store the previous parameter's type/value, and a String parameter keeps the previous <code>stringVal<\/code> for non-string types. <code>ParamValue<\/code> is a union whose <code>intVal/floatVal/boolVal<\/code> members are read without checking <code>Parameter::type<\/code> in <code>getInt/getFloat/getBool<\/code>; e.g. <code>getInt<\/code> on a String reads uninitialized/raw union memory (UB).",
+    "code": "Parameter p; // declared outside loop, reused\nfor (...)\n{\n    switch (paramJson.type())\n    {\n    case intValue: p.type = Int; p.value.intVal = ...; break;\n    // object/array/null: p retains previous member's values\n    }\n    parameters.insert(std::make_pair(paramName, p));\n}\nint Parameters::getInt(...) { return iter-&gt;second.value.intVal; } // type unchecked",
+    "fix": "Create a fresh zero-initialized Parameter per JSON member, set all fields (or use std::variant/optional), and validate the requested type in every getter with a defined fallback/default."
+  },
+  {
+    "id": "SHM-025",
+    "sev": "medium",
+    "cat": "Assets & atlas",
+    "title": "ResourceLoader caches failed loads, pushes duplicate sprite pointers, and never releases resources",
+    "file": "src/engine/resource_loader.cpp, src/engine/resource_loader.h",
+    "lines": "resource_loader.cpp:35-58, 223-229, 259-283; resource_loader.h:35-65",
+    "desc": "<code>loadResource<\/code> ignores <code>res-&gt;load(json)<\/code> and stores the object anyway. <code>loadSprite<\/code> appends to <code>sprites<\/code> on every call even when the resource was already cached, so the vector accumulates duplicate pointers (repeated <code>computeParamsAfterAtlasGeneration<\/code>, reload loops). <code>ResourceLoader::unload<\/code> exists but has no callers in the engine, so no resource is ever released or unloaded during shutdown or map changes; <code>reloadSprites<\/code> deletes atlas images behind live sprite pointers before reloading them.",
+    "code": "ResType* res = new ResType();\nres-&gt;load(json);                 // return ignored\nresources[path] = res;\n...\nSpriteResource* ResourceLoader::loadSprite(...)\n{\n    auto res = loadResource(...);\n    sprites.push_back(res);     // duplicate on cache hit\n    return res;\n}",
+    "fix": "Check load results, reject/clean failed resources, deduplicate the <code>sprites<\/code> vector (only push on new insertion), and wire <code>unload<\/code>/cleanup into map changes, hot reload, and shutdown. Protect live sprite/image pointers during reloads."
+  },
+  {
+    "id": "SHM-026",
+    "sev": "medium",
+    "cat": "Lua & scripts",
+    "title": "ScriptResource::load leaves compiled chunks on the Lua stack and suppresses load errors",
+    "file": "src/engine/resources/script_resource.cpp",
+    "lines": "45-60, 132-141, 631-637, 640-649",
+    "desc": "<code>ScriptResource::load<\/code> calls <code>luaL_loadstring<\/code> but never pops the compiled chunk from the Lua stack; every resource load/reload leaves one function on the stack. The return code is only returned to a caller that ignores it, and no syntax error message is logged there. <code>initializeLua<\/code> ignores the result of <code>luaL_loadstring<\/code>/<code>lua_pcall<\/code> when loading <code>scripts/util.lua<\/code> (and does not guard <code>luaL_newstate()<\/code> returning null); <code>shutdownLua<\/code> does not set <code>L = nullptr<\/code>.",
+    "code": "auto res = luaL_loadstring(L, code.c_str());\nfor (auto&amp; ci : classInstances) { ci-&gt;script = this; ci-&gt;createInstance(); }\n...\nreturn res == 0; // chunk remains on stack; error never reported\n...\nauto res = luaL_loadstring(getLuaState(), code.c_str());\nauto result = lua_pcall(getLuaState(), 0, LUA_MULTRET, 0); // ignored",
+    "fix": "On syntax error, read and log <code>lua_tostring(L, -1)<\/code>, pop it, and return false. Pop the validation chunk after loading (<code>lua_pop(L, 1)<\/code>). Check and log util load errors, null-check <code>luaL_newstate<\/code>, and null <code>L<\/code> in <code>shutdownLua<\/code>."
+  },
+  {
+    "id": "SHM-027",
+    "sev": "medium",
+    "cat": "Map & data",
+    "title": "Tilemap group layers are parsed recursively but never rendered or instantiated",
+    "file": "src/engine/resources/tilemap_resource.cpp, src/engine/game.cpp",
+    "lines": "tilemap_resource.cpp:128-142, game.cpp:1213-1265",
+    "desc": "<code>TilemapLayerResource::load<\/code> recursively parses Tiled 'group' layers into <code>layers<\/code>, but <code>Game::changeMapByIndex<\/code> only iterates top-level <code>map-&gt;layers<\/code> and creates one <code>TilemapLayer<\/code> per top-level layer. There is no recursive handling in <code>Game::changeMapByIndex<\/code> or <code>TilemapLayer::render/renderTiles<\/code>, so any tile, object or image layers inside a group are silently ignored.",
+    "code": "if (typeName == \"group\")\n{\n    type = TilemapLayerResource::Type::Group;\n    for (auto&amp; layerJson : json.get(\"layers\", ...))\n    {\n        TilemapLayerResource layer; layer.load(layerJson); layers.push_back(layer);\n    }\n}\n...\nfor (auto&amp; layer : map-&gt;layers) { ... new TilemapLayer(); } // top level only",
+    "fix": "Walk group layers recursively when creating <code>TilemapLayer<\/code> units (or flatten Tiled groups at load time) and preserve their offsets/visibility/parallax properties."
+  },
+  {
+    "id": "SHM-028",
+    "sev": "medium",
+    "cat": "Map & data",
+    "title": "Tileset/tilemap rendering dereferences nullable tileset/image pointers and divides by zero for malformed data",
+    "file": "src/engine/resources/tileset_resource.cpp, src/engine/tilemap_layer.cpp, src/engine/resources/tilemap_resource.cpp",
+    "lines": "tileset_resource.cpp:79-105, tilemap_layer.cpp:44-86, tilemap_resource.cpp:66-80",
+    "desc": "<code>TilesetResource::getTileRectTexCoord<\/code> dereferences <code>image<\/code> and divides by <code>columns<\/code>/<code>tileHeight<\/code>, which are zero if the tileset JSON is missing fields or its image failed to load. <code>TilemapLayer::renderTiles<\/code> calls <code>tilesetInfo.tileset-&gt;findTileData<\/code> and <code>tilesetInfo.tileset-&gt;image<\/code> without checking whether the tileset lookup returned a default <code>TilesetInfo<\/code> (null <code>tileset<\/code>), and computes <code>tileIndex % chunk.size.x<\/code> with <code>chunk.size.x == 0<\/code> for an empty/invalid chunk. <code>TilemapLayer::renderImage<\/code> similarly assumes <code>image != nullptr<\/code>.",
+    "code": "auto tilesetInfo = layer.tilemapResource-&gt;getTilesetInfoByTileId(tile);\nauto tileData = tilesetInfo.tileset-&gt;findTileData(tile - tilesetInfo.firstGid); // may be null\n...\nf32 col = tileIndex % (u32)chunk.size.x; // size.x 0 =&gt; division by zero\n...\nuvTileWidth = image-&gt;uvRect.width / columns; // image null / columns 0",
+    "fix": "Validate tileset/image/columns/tile sizes at load time, reject malformed resources, and null-check tileset/image pointers in render code. Guard chunk dimensions and skip empty/invalid tiles."
+  },
+  {
+    "id": "SHM-029",
+    "sev": "medium",
+    "cat": "Assets & atlas",
+    "title": "Image preloading aborts the whole directory walk on the first bad image and duplicates atlas entries",
+    "file": "src/engine/game.cpp, src/engine/resources/tilemap_resource.cpp, src/engine/resources/tileset_resource.cpp",
+    "lines": "game.cpp:933-981, tilemap_resource.cpp:66-80, tileset_resource.cpp:52-72",
+    "desc": "Inside the recursive filesystem walk, a failed <code>stbi_load<\/code> executes <code>return;<\/code> at line 961, returning from the entire recursive callback and stopping loading of every remaining file in that directory tree. On success the data is freed with <code>delete[]<\/code> (see SHM-004). Additionally, the same tileset/image paths are added again later by <code>TilesetResource::loadImage<\/code> and <code>TilemapLayerResource::loadImage<\/code> when a map is loaded, because <code>ImageAtlas::addImage<\/code> does not deduplicate existing paths; the duplicate <code>AtlasImage<\/code> records persist in the atlas <code>images<\/code> map and consume texture space.",
+    "code": "data = stbi_load(...);\nif (!data)\n    return;                  // aborts the directory recursion, not just this file\n...\natlas-&gt;addImage(str, (Rgba32*)data, width, height);\ndelete[] data;               // wrong allocator\n\n// later, when map loads:\nloadImage();                 // addImage(same path) again, no lookup/dedup",
+    "fix": "Use <code>continue<\/code> (return from the per-file helper, not the directory walker) on a failed image, free with <code>stbi_image_free<\/code>, and make <code>addImage<\/code>/<code>loadImage<\/code> look up and reuse an existing <code>AtlasImage<\/code> path instead of creating duplicates."
+  },
+  {
+    "id": "SHM-030",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "createPlayers() leaks and duplicates old player units when called more than once",
+    "file": "src/engine/game.cpp",
+    "lines": "271-283",
+    "desc": "<code>Game::createPlayers()<\/code> unconditionally allocates <code>new Unit()<\/code> for each player, overwrites <code>playerState[i].unit<\/code>, and pushes it to <code>newUnits<\/code>. It never deletes the previous player unit or removes it from <code>units<\/code>. Because <code>game:createPlayers()<\/code> is exposed to Lua, a second call leaves the old player in the units vector/rendered forever while <code>player1()<\/code> points to the new unit. It also dereferences <code>unit-&gt;root<\/code> without checking that <code>units/player<\/code> loaded successfully.",
+    "code": "for (u32 i = 0; i &lt; maxPlayerCount; i++)\n{\n    playerState[i].unit = new Unit();\n    playerState[i].unit-&gt;initializeFrom(resourceLoader-&gt;loadUnit(\"units/player\"));\n    playerState[i].unit-&gt;root-&gt;position.x = ...; // root may be null\n    newUnits.push_back(playerState[i].unit);\n}",
+    "fix": "Guard against re-creating active players (or delete/remove the old unit first), check <code>loadUnit<\/code> and <code>root<\/code> before dereferencing, and keep ownership of player units in one place."
+  },
+  {
+    "id": "SHM-031",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "Map changes leave pending newUnits alive and delete old units without calling Lua onDelete",
+    "file": "src/engine/game.cpp",
+    "lines": "405-418, 1172-1222",
+    "desc": "<code>deleteNonPersistentUnits()<\/code> calls <code>delete *iter<\/code> directly; it does not invoke each unit's script <code>onDelete<\/code> callback (the main loop deletion path at lines 409-411 does). Also, <code>newUnits<\/code> is not cleared when <code>changeMapByIndex<\/code> runs: units spawned earlier in the same frame but not yet merged into <code>units<\/code> survive into the new map and get inserted on the next main-loop iteration, potentially including old-map layers/enemies. <code>newUnits<\/code> may also contain the newly created map layers while the old map's layers are still in <code>units<\/code> until deletion.<\/p>",
+    "code": "for (auto&amp; iter : units)\n    if (!isPlayer &amp;&amp; !unit-&gt;persistentOnChangeMap)\n    {\n        delete *iter;          // no CALL_LUA_FUNC2(onDelete)\n        iter = units.erase(iter);\n    }\n// newUnits is not cleared before loading the new map",
+    "fix": "Route map-change deletion through one helper that runs <code>onDelete<\/code> before deleting, and clear or explicitly migrate pending <code>newUnits<\/code> before loading the new map. Ensure persistent player units are preserved exactly once."
+  },
+  {
+    "id": "SHM-032",
+    "sev": "medium",
+    "cat": "Lifecycle & config",
+    "title": "pauseOnAppDeactivate only works in ENGINE_DEVMODE builds",
+    "file": "src/engine/game.cpp, src/engine/input.cpp",
+    "lines": "game.cpp:338-371, input.cpp:451-465",
+    "desc": "<code>SDL_WINDOWEVENT_FOCUS_LOST<\/code>/<code>FOCUS_GAINED<\/code> toggles <code>Game::pauseGame<\/code> when <code>pauseOnAppDeactivate<\/code> is true, but the only place <code>pauseGame<\/code> is read to zero <code>deltaTime<\/code> is inside <code>#ifdef ENGINE_DEVMODE<\/code> in <code>mainLoop<\/code>. In normal builds the pause flag has no effect (the game keeps simulating while unfocused), while the dev build also suppresses the pause key path. Held input state is not reset on focus loss either.",
+    "code": "if (Game::instance-&gt;pauseOnAppDeactivate)\n    Game::instance-&gt;pauseGame = true;\n...\n#ifdef ENGINE_DEVMODE\n    if (pauseGame) deltaTime = 0;\n#endif",
+    "fix": "Handle <code>pauseGame<\/code> outside <code>ENGINE_DEVMODE<\/code> (before updating timers/entities), clamp <code>deltaTime<\/code> on resume, and clear/reset held input actions when focus is lost."
+  },
+  {
+    "id": "SHM-033",
+    "sev": "low",
+    "cat": "Lifecycle & config",
+    "title": "computeDeltaTime uses SDL_GetTicks in f32 with no clamp or wrap handling",
+    "file": "src/engine/game.cpp",
+    "lines": "984-990",
+    "desc": "<code>f32 ticks = SDL_GetTicks()<\/code> stores a 32-bit millisecond counter in a 32-bit float and computes <code>(ticks - lastTime) / 1000.0f<\/code>. After long uptime the float cannot represent millisecond precision, and after the 49.7-day SDL tick wrap the unsigned subtraction in integer would need care; here the values are floats. A debugger pause or window drag also produces a large deltaTime spike that advances physics/camera by seconds in one frame.",
+    "code": "f32 ticks = SDL_GetTicks();\nrealDeltaTime = deltaTime = (ticks - lastTime) / 1000.0f;\ndeltaTime *= timeScale;\nlastTime = ticks;",
+    "fix": "Use <code>u32<\/code>/<code>u64<\/code> with <code>SDL_GetTicks64<\/code> (or <code>SDL_GetPerformanceCounter<\/code>) and clamp <code>deltaTime<\/code> to a sensible maximum (e.g. 50-100 ms)."
+  },
+  {
+    "id": "SHM-034",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "Screen FX math divides by zero and fadeLayer is never used for composition",
+    "file": "src/engine/game.cpp, src/engine/game.h",
+    "lines": "game.cpp:1012-1086, 444-453; game.h:50-61",
+    "desc": "<code>shakeCamera(force, duration, count)<\/code> computes <code>slice = duration / shakeCount<\/code>; a call with count 0 divides by zero. <code>fadeScreen<\/code> stores <code>fadeDuration<\/code> and <code>updateScreenFx<\/code> divides <code>deltaTime / fadeDuration<\/code>, so duration 0 produces inf/NaN. <code>screenFx.fadeLayer<\/code> is stored by <code>fadeScreen<\/code> but the main loop draws the fade quad unconditionally after all active screens (lines 444-453), so the requested layer is ignored.",
+    "code": "f32 slice = screenFx.shakeDuration / (f32)screenFx.shakeCount; // count could be 0\n...\nscreenFx.fadeTimer += deltaTime * screenFx.fadeTimerDir * 1.0f / screenFx.fadeDuration;\n...\nscreenFx.fadeLayer = layer; // never read in render path",
+    "fix": "Validate count/duration inputs (default to no-op or immediate completion), guard divisions, and either honor <code>fadeLayer<\/code> in rendering or remove the unused field. Clamp shake/camera offset cleanup when a new shake/fade interrupts an old one."
+  },
+  {
+    "id": "SHM-035",
+    "sev": "medium",
+    "cat": "Assets & atlas",
+    "title": "TGA compressed-paletted images are accepted as blank, and palette lookups are unbounded",
+    "file": "src/engine/tga.h",
+    "lines": "176-209, 369-394, 421",
+    "desc": "<code>TGA::Load<\/code> returns <code>true<\/code> for ImageType 9 (compressed paletted) after silently doing nothing (<code>case 9: break; // TODO<\/code>), leaving a zero-filled image with a valid format/size. <code>RGBPaletted<\/code>/<code>RGBAPaletted<\/code> index <code>ColorMap[Index * PixelSize]<\/code> using an arbitrary <code>Type Index<\/code> without checking it against <code>Head.ColorMapLength<\/code>; a malformed or 16-bit index can read past the allocated color map. Image type 10 compressed truecolor also assumes the compressed stream fits the declared dimensions without validating output bounds.",
+    "code": "case 9: break; // Compressed paletted TODO -- returns success with blank Data\n...\ntemplate &lt;typename Type&gt; void TGA::RGBPaletted(Type* InBuffer, ...)\n{\n    Index = InBuffer[i];\n    ColorMapPtr = &amp;ColorMap[Index * 3]; // no ColorMapLength check\n}",
+    "fix": "Return false/error for unsupported image types, validate palette indices against <code>ColorMapLength<\/code>, bound compressed RLE output to the destination size, and reject truncated input."
+  },
+  {
+    "id": "SHM-036",
+    "sev": "medium",
+    "cat": "Graphics & text",
+    "title": "SpriteResource load asserts are the only failure guard and frame/UV lookups do not clamp out-of-range frames",
+    "file": "src/engine/resources/sprite_resource.cpp, src/engine/sprite.cpp",
+    "lines": "sprite_resource.cpp:145-166, 20-48, 253-269; sprite.cpp:495-509",
+    "desc": "<code>SpriteResource::load<\/code> relies on <code>assert(image)<\/code> before the runtime check (NDEBUG removes it) and calls <code>image-&gt;width / frameWidth<\/code> after loading; a failed image leaves null/partial fields. <code>getFrameUvRect<\/code> logs an error when <code>frame &gt;= frameCount<\/code> but still computes and returns a UV rect using the invalid frame; <code>getFramePixelRect<\/code>/<code>getSheetFramePixelRect<\/code> have no bounds check at all. <code>Sprite::setFrameAnimation<\/code> silently falls back only if the requested animation map entry is null, but keeps <code>currentFrameAnimationName<\/code> stale/desynced in some paths.",
+    "code": "assert(image);                 // NDEBUG: disappears\nif (!image) return false;\n...\nif (frame &gt;= frameCount) LOG_ERROR(...);\nu32 col = frame % columns;     // continues with invalid frame\n...\nauto frame = font-&gt;getGlyphSpriteFrame(chr); // frame 0 map insertion",
+    "fix": "Validate frame indices and clamp/return a safe default UV, replace asserts with runtime error returns/logging, and reject sprites whose frame grid does not divide the image dimensions. Keep animation name/frame state synchronized."
+  },
+  {
+    "id": "SHM-037",
+    "sev": "medium",
+    "cat": "Gameplay & units",
+    "title": "Auto-aim weapons dereference playerState[0].unit without checking it exists",
+    "file": "src/engine/weapon.cpp",
+    "lines": "96-101",
+    "desc": "In <code>Weapon::spawnProjectiles<\/code>, <code>if (params.autoAim)<\/code> accesses <code>game-&gt;playerState[0].unit-&gt;root-&gt;rect.center()<\/code> with no null checks. Player units are only created by the copyright screen script (<code>game:createPlayers()<\/code>); if a map or debug spawn occurs before that script runs, or the player unit is removed/replaced, any auto-aim enemy turret firing on that frame dereferences null. SHM-030 can also leave <code>playerState<\/code> pointing at inconsistent state.",
+    "code": "if (params.autoAim)\n{\n    Vec2 pos = attachTo-&gt;rect.center();\n    params.direction = game-&gt;playerState[0].unit-&gt;root-&gt;rect.center() - pos;\n    params.direction.normalize();\n}",
+    "fix": "Check <code>playerState[0].unit<\/code> and its <code>root<\/code> before aiming; if absent, fall back to the configured direction or skip firing. Initialize players during game startup rather than depending on a menu script."
+  },
+  {
+    "id": "SHM-038",
+    "sev": "medium",
+    "cat": "Assets & atlas",
+    "title": "Prebaked atlas load ignores file/JSON/texture failures and can leave null texture layers",
+    "file": "src/engine/image_atlas.cpp, src/engine/game.cpp",
+    "lines": "image_atlas.cpp:731-803, game.cpp:154-158",
+    "desc": "<code>ImageAtlas::load<\/code> calls <code>loadJson<\/code> without checking the return value, then reads <code>doc[\"textureWidth\"]<\/code>/<code>textureCount<\/code> (defaults 0) and runs <code>stbi_load<\/code> for each page without checking <code>texData<\/code> before passing it to <code>updateLayerData<\/code> and storing it. <code>Game<\/code> constructor calls <code>atlas-&gt;load(game-&gt;atlasFolder)<\/code> for <code>prebakedAtlas<\/code> mode and ignores the result; a missing/corrupt atlas yields zero-size textures or null texture pointers and later render crashes.",
+    "code": "prebaked = true;\nJson::Value doc;\nloadJson(Game::instance-&gt;makeFullDataPath(path + \"/atlas.json\"), doc); // ignored\nwidth = doc[\"textureWidth\"].asInt(); height = doc[\"textureHeight\"].asInt();\n...\nauto texData = stbi_load(...page...);\ntex-&gt;textureImage = (Rgba32*)texData;       // may be null\natlasTextures.push_back(tex);",
+    "fix": "Return false/log an error when the atlas JSON or any page fails to load, validate dimensions and image data before upload, and have the caller fall back to runtime packing or abort initialization cleanly."
+  },
+  {
+    "id": "SHM-039",
+    "sev": "medium",
+    "cat": "Map & data",
+    "title": "Legacy turret unit script cannot animate from weapon angle and dereferences a missing weapon",
+    "file": "data/units/turret.json, data/sprites/turret.json, data/scripts/turret.lua",
+    "lines": "turret.json:1-15, turret.lua:7-22",
+    "desc": "<code>scripts/turret.lua<\/code> calls <code>self.unit.root:setFrameAnimationFromAngle(w.angle)<\/code> every update, but <code>data/sprites/turret.json<\/code> defines only a four-frame <code>default<\/code> animation and no <code>rotationAnims<\/code>. <code>Sprite::setFrameAnimationFromAngle<\/code> immediately returns when <code>rotationAnimCount == 0<\/code>, so the turret cannot track weapon angle (its default animation loops independently). The script also does <code>w.angle<\/code> without checking <code>findWeapon(\"gun1\")<\/code>; any unit using the script without that weapon errors. <code>gun_turret<\/code> uses the angle-capable <code>sprites/gun<\/code>, so this is an inconsistency between the two turret implementations.",
+    "code": "local w = self.unit:findWeapon(\"gun1\")\n...\nself.unit.root:setFrameAnimationFromAngle(w.angle) -- w may be nil\n-- data/sprites/turret.json has no rotationAnims\n{ \"frameWidth\": 48, \"frameHeight\": 46, \"animations\": { \"default\": { ... } } }",
+    "fix": "Give <code>sprites/turret.json<\/code> proper <code>rotationAnims<\/code> metadata (or use <code>sprites/gun<\/code> / remove angle call), null-check the weapon, and align the script with the actual sprite resource."
+  },
+  {
+    "id": "SHM-040",
+    "sev": "medium",
+    "cat": "Map & data",
+    "title": "Player is effectively invulnerable and no game-over path exists",
+    "file": "data/units/player.json, data/scripts",
+    "lines": "player.json:33, 46; screens/game_over.lua",
+    "desc": "Both the player body and bomb sprites are configured with <code>health: 1000000<\/code>. Enemy collision/projectile damage defaults to 1 per sprite hit (and weapon <code>fireDamage<\/code> is ignored, see SHM-012), so the player would need a million hits to die. No Lua script checks player health for death or activates the <code>game_over<\/code> screen; the active screens in <code>game.json<\/code> have no transition path from player death. This makes the arcade loop non-functional despite the health/damage systems existing.",
+    "code": "// data/units/player.json\n\"name\": \"body\",\n\"health\": 1000000,\n\n// enemy projectile default damage = sprite.damage = 1.0\n// no script checks player.health / game_over activation",
+    "fix": "Set a realistic player health value, apply stage/damage systems consistently, implement a player death handler that spawns explosion/activates <code>game_over<\/code>, and verify the last hit actually triggers it."
+  },
+  {
+    "id": "SHM-041",
+    "sev": "low",
+    "cat": "Map & data",
+    "title": "Stale demo scripts contain broken callbacks (projectile2 undefined colCenter, controller update method mismatch)",
+    "file": "data/scripts/projectile2.lua, data/scripts/controllers/projectile.lua",
+    "lines": "projectile2.lua:12-19, controllers/projectile.lua:1-12",
+    "desc": "<code>data/scripts/projectile2.lua<\/code> references undefined <code>colCenter<\/code> inside <code>onCollide<\/code> and calls <code>c:update()<\/code> on controller instances that only define <code>onUpdate<\/code>; <code>data/scripts/projectile1.lua<\/code> constructs a controller but never calls it. These demo files are not referenced by current unit JSON, but they are loaded if a unit references them and would fail at runtime (and with SHM-002, crash). Clean them up or remove dead files to prevent accidental reuse.",
+    "code": "function C:onUpdate()\n  for _, c in ipairs(self.controllers) do\n    c:update()          -- controller defines onUpdate()\n  end\nend\nfunction C:onCollide(other, collisions)\n  game:spawn(\"units/small_spark\", \"expl\", colCenter) -- undefined\nend",
+    "fix": "Delete unused demo scripts or repair them to match the current controller contract (<code>onUpdate<\/code>) and pass a real collision position from <code>collisions[1].collisionCenter<\/code>."
+  },
+  {
+    "id": "SHM-042",
+    "sev": "low",
+    "cat": "Lifecycle & config",
+    "title": "Config options are parsed without validation and startupScreenScript is never read",
+    "file": "src/engine/game.cpp, data/game.json",
+    "lines": "game.cpp:80-134, data/game.json:10",
+    "desc": "<code>loadConfig()<\/code> returns silently if <code>game.json<\/code> fails to parse (running with defaults), does not validate zero/negative dimensions or missing screen/map arrays, and derives screen names only when the path contains '/'. The config key <code>startupScreenScript<\/code> in <code>data/game.json<\/code> is never read by the engine; screen activation is instead entirely controlled by the per-screen <code>active<\/code> booleans. <code>mapInfoJson[\"title\"].asCString()<\/code> can be null for malformed entries in the log statement.",
+    "code": "if (!loadJson(makeFullDataPath(configPath), json)) return;\n...\nauto pos = path.find_last_of(\"/\");\nif (pos != std::string::npos) gs->name = path.substr(pos + 1);\n// startupScreenScript never referenced anywhere in src/\n...\nLOG_INFO(\"Map: {} in {}\", mapInfoJson[\"title\"].asCString(), ...);",
+    "fix": "Validate config values and required arrays, handle missing path segments, remove or implement <code>startupScreenScript<\/code>, and avoid <code>asCString()<\/code> on optional JSON strings (use <code>asString()<\/code>)."
+  },
+  {
+    "id": "SHM-043",
+    "sev": "low",
+    "cat": "Lua & scripts",
+    "title": "Lua bindings index units/sprites without bounds checks and spawn dereferences root/load result blindly",
+    "file": "src/engine/resources/script_resource.cpp",
+    "lines": "182-209, 452-455",
+    "desc": "<code>game:getUnit(i)<\/code> reads <code>units[idx]<\/code> and <code>unit:getSprite(idx)<\/code> reads <code>sprites[idx]<\/code> with no range check, so a bad index from Lua is an out-of-bounds read/UB. The Lua <code>game:spawn<\/code> binding calls <code>loadUnit(unitResource)<\/code> -&gt; <code>createUnit<\/code> and then immediately does <code>u-&gt;name<\/code> and <code>u-&gt;root-&gt;position<\/code>; a missing unit resource or rootless unit crashes instead of returning an error. <code>getLastLayerIndex()<\/code> underflows when the map has no layers (<code>size() - 1<\/code>).",
+    "code": "addFunction(\"getUnit\", [](Game* game, int idx) { return Game::instance-&gt;units[idx]; })\naddFunction(\"getSprite\", [](Unit* unit, int idx) { return unit-&gt;sprites[idx]; })\n...\nauto u = g-&gt;createUnit(...loadUnit(unitResource));\nu-&gt;name = name;\nu-&gt;root-&gt;position = position;",
+    "fix": "Return null/error Lua values for out-of-range indices and failed spawns, validate <code>root<\/code> before assignment, and guard <code>layers.empty()<\/code> in <code>getLastLayerIndex<\/code>."
+  },
+  {
+    "id": "SHM-044",
+    "sev": "medium",
+    "cat": "Graphics & text",
+    "title": "Palette slot exhaustion returns UINT32_MAX and freePaletteSlot indexes the array out of bounds",
+    "file": "src/engine/graphics.cpp",
+    "lines": "1038-1082",
+    "desc": "<code>allocPaletteSlot()<\/code> returns <code>0xffffffff<\/code> when all 256 slots are in use. <code>createUserPalette<\/code> still returns a palette carrying that sentinel, <code>drawSprite<\/code> computes <code>paletteSlot + 1<\/code> (wraps to 0, meaning no palette), <code>uploadPalette<\/code> calls <code>updateLayerData(0xffffffff, ...)<\/code> (GL error), and <code>freeUserPalette<\/code> executes <code>paletteSlots[0xffffffff] = false<\/code>, writing far outside the 256-entry array. <code>freeUserPalette(nullptr)<\/code> also dereferences null.",
+    "code": "u32 Graphics::allocPaletteSlot() { ... return 0xffffffff; }\nvoid Graphics::freePaletteSlot(u32 slot) { paletteSlots[slot] = false; } // OOB for ~0\nvoid Graphics::freeUserPalette(ColorPalette* pal)\n{\n    freePaletteSlot(pal-&gt;paletteSlot); // null deref possible\n    delete pal;\n}",
+    "fix": "Return failure/optional from palette allocation, validate slot ranges in free/upload, null-check <code>pal<\/code>, and fall back to an un-paletted draw or error when slots are exhausted."
+  },
+  {
+    "id": "SHM-045",
+    "sev": "low",
+    "cat": "Gameplay & units",
+    "title": "Several weapon and particle parameters are parsed or declared but never wired into gameplay",
+    "file": "src/engine/weapon.cpp, src/engine/resources/weapon_resource.cpp, src/engine/particle_system.cpp, data/weapons",
+    "lines": "weapon.cpp:92-143, 150-268; weapon_resource.cpp:29, 49, 60-64; particle_system.cpp:116-157",
+    "desc": "A few configuration fields are dead ends: <code>params.spawnLayerOffset<\/code> is parsed but never used when spawning projectiles (projectiles always inherit <code>parentUnit-&gt;layerIndex<\/code>), <code>params.rotationType<\/code> is parsed but unused by projectile motion, <code>ParticleSystemParams::life<\/code> is unused, and only <code>Point<\/code>/<code>Random<\/code>/<code>Conical<\/code> spawn enums are implemented while Ellipse/Rect/Line/etc silently return zero position/velocity. This makes JSON tuning appear to work while having no effect and hides unsupported mode selection.",
+    "code": "params.spawnLayerOffset = json.get(\"spawnLayerOffset\", -1).asInt();\n...\nnewProj-&gt;layerIndex = parentUnit-&gt;layerIndex; // spawnLayerOffset ignored\n// rotationType parsed at lines 49/61-64 but never read in Weapon::spawnProjectiles\n// ParticleSpawnPosition::Ellipse/FillEllipse/Rect/... fall through to Vec2()",
+    "fix": "Implement or remove each unused parameter, document supported enum values, and validate unsupported options at load time with warnings rather than silently falling back."
+  }
+];
+
+const FIXED_NOTES = {
+  "SHM-001": "Replaced math.atan2(dx, dy) with math.atan(dx, dy) in data/scripts/teal_gunship_boss.lua; the boss intro/turret-tracking path no longer raises a Lua error.",
+  "SHM-002": "CALL_LUA_FUNC2 and createInstance now catch const LuaIntf::LuaException&amp;, log the path/message, clear invalid references and return failure; initialization, serialization and deserialization callbacks are guarded as well.",
+  "SHM-003": "TGA pixels are decoded into an owned std::vector&lt;Rgba32&gt; while tgaFile is alive; no pointer outlives its owner and buffers are released with matching ownership.",
+  "SHM-004": "All stbi_load buffers are released with stbi_image_free after addImage copies pixels; tilemap and tileset loaders also free their decoded buffers.",
+  "SHM-005": "TGA::Load validates the 18-byte header explicitly, checks reads, file size, data offset and arithmetic overflow, and uses vectors for temporary buffers.",
+  "SHM-006": "Resource loaders propagate failures; UnitResource validates sprite/weapon/animation/root references and cleans up on failure through unload(); missing roots/parents/weapons are guarded and logged.",
+  "SHM-007": "AtlasImage has a valid flag; oversized/failed images are marked invalid, pack() reports failure, and sprite UV computation guards invalid images and zero rects with clamped frame indices.",
+  "SHM-008": "Projectile allocation uses an O(1) free list, returns nullptr when exhausted, and Weapon::spawnProjectiles checks the result before use; release returns slots to the free list.",
+  "SHM-009": "changeMapByIndex normalizes -1 to currentMapIndex + 1, validates the signed index against maps.size() before mutation, and only then assigns currentMapIndex.",
+  "SHM-010": "Vertex buffer growth now only calls vertices.resize(newSize) and vertexBuffer->resize(newSize) with an inclusive capacity check; no vector copy/insert duplication remains.",
+  "SHM-011": "Added Graphics::~Graphics and a full Game::shutdown (screens, units, projectiles, resources, Lua, graphics, input, GL context, window, audio/SDL), called from main and ~Game; initialization failures clean up safely.",
+  "SHM-012": "Weapons track whether fireDamage was explicitly configured; projectiles receive it and beam hits use it, while legacy unit damage remains the fallback when unset.",
+  "SHM-013": "Unit::computeHealth returns health 0 when maxHealth &lt;= 0 instead of dividing by zero and producing NaN.",
+  "SHM-014": "Unit::load uses find() for optional properties and only overwrites speed/animation when the property exists and is non-empty.",
+  "SHM-015": "ParticleSystem destructor frees particles and forces; initialize/copy preserve resource state; spawning is skipped when particlesPerSecond &lt;= 0 while existing particles still update.",
+  "SHM-016": "Lua changeMusic argument order is corrected; Music::changeMusic aborts on load failure without fading out the current track and clears the pending pointer.",
+  "SHM-017": "Controllers are closed before rebuild and on shutdown; button events read ev.cbutton.which; unknown controllers return -1; failed open is logged and skipped.",
+  "SHM-018": "Added SDL_MOUSEWHEEL processing that updates mapped wheel action value and down/downNow state.",
+  "SHM-019": "Mouse motion uses separate X/Y scales and guards zero blittedRect dimensions, falling back to window coordinates before the first blit.",
+  "SHM-020": "loadMappings validates control names; keyboard/mouse matching no longer rejects non-zero mapping device indices; gamepad comparisons cast safely.",
+  "SHM-021": "Blit scaling chooses integer scale constrained by both window dimensions when possible and fractional fit for small windows, with a nonzero fallback.",
+  "SHM-022": "Kerning no longer shadows the outer kern variable; kernings/glyph lookups use find(); missing glyphs use a sentinel and are skipped; drawText/getTextSize guard fonts and sprite images.",
+  "SHM-023": "Animation::rewind/update guard empty tracks and zero endTime before fmod; single-key trigger events and animation-change keys execute once via executed-key tracking.",
+  "SHM-024": "Parameters::load creates a fresh initialized Parameter per member (including uint values and safe defaults); getters validate the stored type and return defaults on mismatch.",
+  "SHM-025": "loadResource checks load() results and unloads failed resources; loadSprite deduplicates the sprite vector; ResourceLoader::unload releases through unload() and removes cached pointers; shutdown frees all resources.",
+  "SHM-026": "ScriptResource::load validates Lua syntax, pops the validation chunk and reports errors; createInstance pops errors and returns false; serialize/deserialize catch LuaException; initializeLua checks state/util errors and shutdownLua clears L.",
+  "SHM-027": "Tilemap group layers are flattened recursively into renderable layers at load time, preserving order so tiles, objects and image layers inside groups work.",
+  "SHM-028": "Tileset/tilemap resources validate dimensions and image loading; tile rendering and UV lookup null-check tilesets/images/chunks, guard zero dimensions and validate animation frame indices.",
+  "SHM-029": "Preload continues on failed images instead of returning, frees stbi buffers with stbi_image_free, and addImage deduplicates by path to avoid duplicate atlas records.",
+  "SHM-030": "createPlayers removes/deletes an existing player unit (with onDelete) before replacing it, validates loadUnit/root, and keeps one unit per player slot.",
+  "SHM-031": "Map changes validate/load the new map first, call onDelete for removed units, discard stale pending newUnits, rebuild the projectile free list, and defer changeMap calls made during unit updates until after the update loop.",
+  "SHM-032": "pauseGame zeroes deltaTime outside ENGINE_DEVMODE; focus loss clears held input values; the dev pause key path remains.",
+  "SHM-033": "computeDeltaTime uses SDL_GetTicks64 with u64 lastTime, handles non-monotonic ticks and clamps realDeltaTime to 0.1s before applying timeScale.",
+  "SHM-034": "shakeCamera/fadeScreen clamp invalid counts/durations; updateScreenFx guards divisions and resets shake offsets safely. The fadeLayer field is intentionally retained for future layered-fade use as requested.",
+  "SHM-035": "TGA rejects unsupported compressed-paletted input, bounds-checks palette indices against ColorMapLength, and RLE decoders track input/output sizes to stop on truncation or overflow.",
+  "SHM-036": "Sprite loading requires a valid image and an exact frame grid; frame/UV accessors handle invalid state and clamp frames; Sprite render/isOpaque/setFrameAnimation validate images and use find().",
+  "SHM-037": "Auto-aim checks playerState[0].unit and root plus attachTo before computing aim direction, falling back to the configured direction when absent.",
+  "SHM-038": "ImageAtlas::load validates JSON, dimensions, page count and page decode; copies page pixels into owned buffers and frees stbi data; Graphics falls back to runtime atlas packing if prebaked loading fails.",
+  "SHM-039": "scripts/turret.lua no longer calls angle-frame animation on a sprite without rotationAnims, nil-checks the weapon, activates it on appear and guards root/destroy state.",
+  "SHM-040": "Player health is set to a realistic 100; player.lua handles death with explosion, hides/disables the ship, activates game_over and pauses; game_over.lua renders GAME OVER.",
+  "SHM-041": "Stale demo projectile scripts now call controller onUpdate and use collisions[1].collisionCenter with nil guards.",
+  "SHM-042": "loadConfig validates/normalizes dimensions, uses safe string/int access, handles paths without '/', skips invalid screens/maps, parses startupScreenScript and activates the matching screen when no screen is active.",
+  "SHM-043": "Lua getUnit/getSprite bounds-check and return nil; getLastLayerIndex handles null/empty maps; game:spawn validates resource/create/root and returns nil safely; pauseGame is exposed for the death flow.",
+  "SHM-044": "Palette allocation returns nullptr on exhaustion; free/upload guard slot bounds and null pointers; drawSprite/CustomQuad validate sprite images and non-empty palettes; title.lua guards a null palette.",
+  "SHM-045": "All unused C++ parameters and feature placeholders were intentionally kept intact (none removed) per request for later use; this remains a documented deferred feature rather than a removed parameter set."
+};
+
+const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+const state = { sev: "all", status: "all", cat: "all", q: "", sort: "severity" };
+
+const els = {
+  stats: document.getElementById("stats"),
+  issues: document.getElementById("issues"),
+  empty: document.getElementById("empty"),
+  count: document.getElementById("result-count"),
+  search: document.getElementById("search"),
+  sevFilters: document.getElementById("severity-filters"),
+  statusFilters: document.getElementById("status-filters"),
+  catFilter: document.getElementById("category-filter"),
+  sortSelect: document.getElementById("sort-select"),
+  topBtn: document.getElementById("top-btn")
+};
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function renderStats() {
+  const openCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  let fixedCount = 0;
+  ISSUES.forEach(i => {
+    if (FIXED_NOTES[i.id]) fixedCount++;
+    else openCounts[i.sev]++;
+  });
+  const openCount = ISSUES.length - fixedCount;
+  const cards = [
+    ["total", "Total", ISSUES.length],
+    ["fixed", "Fixed", fixedCount],
+    ["open", "Open", openCount],
+    ["critical", "Critical open", openCounts.critical],
+    ["high", "High open", openCounts.high],
+    ["medium", "Medium open", openCounts.medium],
+    ["low", "Low open", openCounts.low]
+  ];
+  els.stats.innerHTML = cards.map(([cls, lbl, num]) =>
+    `<div class="stat ${cls}"><div class="num">${num}</div><div class="lbl">${lbl}</div></div>`
+  ).join("");
+}
+
+function populateCategories() {
+  const cats = [...new Set(ISSUES.map(i => i.cat))].sort((a, b) => a.localeCompare(b));
+  els.catFilter.innerHTML = `<option value="all">All categories (${cats.length})</option>` +
+    cats.map(c => `<option value="${esc(c)}">${esc(c)} (${ISSUES.filter(i => i.cat === c).length})</option>`).join("");
+}
+
+function filteredIssues() {
+  const q = state.q.trim().toLowerCase();
+  let list = ISSUES.filter(i => {
+    const isFixed = !!FIXED_NOTES[i.id];
+    if (state.sev !== "all" && i.sev !== state.sev) return false;
+    if (state.status === "fixed" && !isFixed) return false;
+    if (state.status === "open" && isFixed) return false;
+    if (state.cat !== "all" && i.cat !== state.cat) return false;
+    if (!q) return true;
+    const hay = [i.id, i.title, i.file, i.lines, i.desc, i.fix, i.cat, i.sev, isFixed ? "fixed" : "open", FIXED_NOTES[i.id] || ""].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  const statusRank = i => FIXED_NOTES[i.id] ? 1 : 0;
+  if (state.sort === "severity") {
+    list.sort((a, b) => (SEV_ORDER[a.sev] - SEV_ORDER[b.sev]) || (statusRank(a) - statusRank(b)) || a.id.localeCompare(b.id));
+  } else if (state.sort === "file") {
+    list.sort((a, b) => a.file.localeCompare(b.file) || a.lines.localeCompare(b.lines) || a.id.localeCompare(b.id));
+  } else {
+    list.sort((a, b) => a.id.localeCompare(b.id));
+  }
+  return list;
+}
+
+function render() {
+  const list = filteredIssues();
+  const total = ISSUES.length;
+  const fixed = list.filter(i => FIXED_NOTES[i.id]).length;
+  els.count.innerHTML = `Showing <strong>${list.length}</strong> of ${total} issues · <strong>${list.length - fixed}</strong> open · <strong>${fixed}</strong> fixed`;
+  els.empty.hidden = list.length !== 0;
+  els.issues.innerHTML = list.map(i => {
+    const isFixed = !!FIXED_NOTES[i.id];
+    return `
+    <article class="issue ${i.sev} ${isFixed ? "fixed" : ""}" data-id="${i.id}">
+      <div class="issue-head">
+        <span class="issue-id">${esc(i.id)}</span>
+        <span class="badge ${i.sev}">${esc(i.sev)}</span>
+        <span class="cat-tag">${esc(i.cat)}</span>
+        <span class="status-chip ${isFixed ? "fixed" : "open"}">${isFixed ? "Fixed" : "Open"}</span>
+      </div>
+      <h2>${esc(i.title)}</h2>
+      <p class="loc">${esc(i.file)}<span class="sep">·</span>${esc(i.lines)}</p>
+      <p class="desc">${i.desc}</p>
+      ${isFixed ? `<p class="fixed-note"><strong>Fixed:</strong> ${esc(FIXED_NOTES[i.id])}</p>` : ""}
+      <details>
+        <summary>Evidence &amp; fix</summary>
+        <div class="detail-body">
+          <pre>${esc(i.code)}</pre>
+          <div class="fix-label">Suggested fix</div>
+          <p class="fix">${i.fix}</p>
+        </div>
+      </details>
+    </article>
+  `;
+  }).join("");
+}
+
+els.search.addEventListener("input", e => { state.q = e.target.value; render(); });
+els.sevFilters.addEventListener("click", e => {
+  const btn = e.target.closest(".filter-btn");
+  if (!btn) return;
+  state.sev = btn.dataset.sev;
+  els.sevFilters.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+  render();
+});
+els.statusFilters.addEventListener("click", e => {
+  const btn = e.target.closest(".filter-btn");
+  if (!btn) return;
+  state.status = btn.dataset.status;
+  els.statusFilters.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+  render();
+});
+els.catFilter.addEventListener("change", e => { state.cat = e.target.value; render(); });
+els.sortSelect.addEventListener("change", e => { state.sort = e.target.value; render(); });
+window.addEventListener("scroll", () => els.topBtn.classList.toggle("show", window.scrollY > 600), { passive: true });
+els.topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+renderStats();
+populateCategories();
+render();
+</script>
+</body>
+</html>

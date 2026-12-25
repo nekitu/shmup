@@ -1,0 +1,15 @@
+{
+  "frameWidth": 28,
+  "frameHeight": 35,
+  "animations":
+  {
+    "default":
+    {
+      "start": 0,
+      "frameCount": 1,
+      "type": "Normal",
+      "fps": 1,
+      "repeat": 0
+    }
+  }
+}

@@ -87,8 +87,23 @@ bool UnitResource::load(Json::Value& json)
 		auto& sprJson = spritesJson[i];
 		auto sprRes = loader->loadSprite(sprJson.get("sprite", "").asString());
 
+		if (!sprRes)
+		{
+			LOG_ERROR("Unit '{}': failed to load sprite '{}'", name, sprJson.get("sprite", "").asString());
+			delete spr;
+			return false;
+		}
+
 		spr->spriteResource = sprRes;
-		spr->name = sprJson["name"].asString();
+		spr->name = sprJson.get("name", "").asString();
+
+		if (spr->name.empty() || sprites.find(spr->name) != sprites.end())
+		{
+			LOG_ERROR("Unit '{}': missing or duplicate sprite name '{}'", name, spr->name);
+			delete spr;
+			return false;
+		}
+
 		spr->parentName = sprJson.get("parent", "").asString();
 		spr->animationName = sprJson.get("animationName", "default").asString();
 		spr->position.parse(sprJson.get("position", "0 0").asString());
@@ -114,6 +129,8 @@ bool UnitResource::load(Json::Value& json)
 
 		spr->hitColor.parse(sprJson.get("hitColor", spr->hitColor.toString()).asString());
 
+		sprites[spr->name] = spr;
+
 		// load weapons for this sprite
 		auto weaponsJson = sprJson.get("weapons", Json::Value());
 		for (int j = 0; j < weaponsJson.getMemberNames().size(); j++)
@@ -126,14 +143,20 @@ bool UnitResource::load(Json::Value& json)
 			weaponInstRes->attachTo = spr;
 			weaponInstRes->localPosition.parse(weaponJson.get("position", "0 0").asString());
 			weaponInstRes->weaponResource = loader->loadWeapon(weaponJson.get("weapon", "").asString());
+
+			if (!weaponInstRes->weaponResource)
+			{
+				LOG_ERROR("Unit '{}': sprite '{}' failed to load weapon '{}'", name, spr->name, weaponJson.get("weapon", "").asString());
+				delete weaponInstRes;
+				return false;
+			}
+
 			weaponInstRes->ammo = weaponJson.get("ammo", weaponInstRes->weaponResource->params.ammo).asFloat();
 			weaponInstRes->active = weaponJson.get("active", weaponInstRes->active).asBool();
 			weaponInstRes->groupIndex = weaponJson.get("groupIndex", weaponInstRes->groupIndex).asInt();
 			weaponInstRes->autoFire = weaponJson.get("autoFire", weaponInstRes->autoFire).asBool();
 			weapons[weaponName] = weaponInstRes;
 		}
-
-		sprites[spr->name] = spr;
 	}
 
 	// load sprite animations
@@ -152,7 +175,15 @@ bool UnitResource::load(Json::Value& json)
 
 			if (sprites.find(sprName) != sprites.end())
 			{
-				sprites[sprName]->animations[animName] = loader->loadAnimation(path);
+				auto animRes = loader->loadAnimation(path);
+
+				if (!animRes)
+				{
+					LOG_ERROR("Unit '{}': failed to load animation '{}'", name, path);
+					return false;
+				}
+
+				sprites[sprName]->animations[animName] = animRes;
 			}
 		}
 	}
@@ -183,6 +214,10 @@ bool UnitResource::load(Json::Value& json)
 
 		sres.soundPath = sndJson.get("path", "").asString();
 		sres.soundResource = loader->loadSound(sres.soundPath);
+
+		if (!sres.soundResource)
+			LOG_WARN("Unit '{}': sound '{}' failed to load from '{}'", name, sndName, sres.soundPath);
+
 		sounds[sndName] = sres;
 	}
 
@@ -191,7 +226,20 @@ bool UnitResource::load(Json::Value& json)
 
 void UnitResource::unload()
 {
-	//TODO
+	for (auto& sprite : sprites)
+		delete sprite.second;
+
+	for (auto& weapon : weapons)
+		delete weapon.second;
+
+	for (auto stage : stages)
+		delete stage;
+
+	sprites.clear();
+	weapons.clear();
+	stages.clear();
+	controllers.clear();
+	sounds.clear();
 }
 
 }

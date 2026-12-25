@@ -54,7 +54,7 @@ struct Graphics
 	GLuint renderTargetTextureId = 0;
 	struct ImageAtlas* atlas = nullptr;
 	struct VertexBuffer* vertexBuffer = nullptr;
-	struct TextureArray* palettesTexture;
+	struct TextureArray* palettesTexture = nullptr;
 	std::vector<Vertex> vertices;
 	u32 drawVertexCount = 0;
 	f32 vertexCountGrowFactor = 1.5f;
@@ -73,13 +73,16 @@ struct Graphics
 	std::vector<AlphaMode> alphaModeStack;
 	bool paletteSlots[maxPaletteCount] = { false };
 	Rect blittedRect;
+	bool initialized = false;
 
 	Graphics(struct Game* game);
-	void createScreenRenderTarget();
+	~Graphics();
+	bool createScreenRenderTarget();
 	bool createGpuPrograms();
 	void commitRenderState();
 	void bindRenderTarget();
 	void blitRenderTarget();
+	void drawRenderTargetQuad(const Rect& rc);
 	void setupBlitRenderTargetRendering();
 	void setupRenderTargetRendering();
 	void drawQuad(const Rect& rect, const Rect& uvRect, bool rotateUv90 = false);

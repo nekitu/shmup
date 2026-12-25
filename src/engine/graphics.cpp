@@ -12,6 +12,12 @@ namespace engine
 {
 void ColorPalette::copyFromSprite(struct SpriteResource* spr)
 {
+	if (!spr)
+	{
+		colors.clear();
+		return;
+	}
+
 	colors = spr->paletteInfo.colors;
 }
 
@@ -148,13 +154,20 @@ Graphics::Graphics(Game* game)
 	videoWidth = game->videoWidth;
 	videoHeight = game->videoHeight;
 	this->game = game;
-	createScreenRenderTarget();
-	createGpuPrograms();
+	bool renderTargetOk = createScreenRenderTarget();
+	bool programsOk = createGpuPrograms();
 
 	if (game->prebakedAtlas)
 	{
 		atlas = new ImageAtlas();
-		atlas->load(game->atlasFolder);
+
+		if (!atlas->load(game->atlasFolder))
+		{
+			LOG_ERROR("Failed to load prebaked atlas '{}', falling back to runtime packing", game->atlasFolder);
+			delete atlas;
+			game->prebakedAtlas = false;
+			atlas = new ImageAtlas(textureAtlasWidth, textureAtlasWidth);
+		}
 	}
 	else
 	{
@@ -166,9 +179,34 @@ Graphics::Graphics(Game* game)
 	vertices.resize(maxVertexCount);
 
 	palettesTexture = new TextureArray(maxPaletteCount, maxPaletteColorCount, 1);
+	initialized = renderTargetOk && programsOk && atlas != nullptr;
 }
 
-void Graphics::createScreenRenderTarget()
+Graphics::~Graphics()
+{
+	delete atlas;
+	atlas = nullptr;
+	delete vertexBuffer;
+	vertexBuffer = nullptr;
+	delete palettesTexture;
+	palettesTexture = nullptr;
+	gpuProgram.destroy();
+	blitRTGpuProgram.destroy();
+
+	if (renderTargetTextureId)
+	{
+		glDeleteTextures(1, &renderTargetTextureId);
+		renderTargetTextureId = 0;
+	}
+
+	if (frameBufferId)
+	{
+		glDeleteFramebuffers(1, &frameBufferId);
+		frameBufferId = 0;
+	}
+}
+
+bool Graphics::createScreenRenderTarget()
 {
 	glGenFramebuffers(1, &frameBufferId);
 	glBindFramebuffer(GL_FRAMEBUFFER, frameBufferId);
@@ -182,15 +220,19 @@ void Graphics::createScreenRenderTarget()
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
 	{
 		LOG_INFO("Framebuffer created");
+		return true;
 	}
+
+	LOG_ERROR("Framebuffer is incomplete");
+	return false;
 }
 
 bool Graphics::createGpuPrograms()
 {
-	gpuProgram.create(vertexShaderSource, pixelShaderSource);
-	blitRTGpuProgram.create(vertexShaderSource, blitRTPixelShaderSource);
+	bool mainProgramOk = gpuProgram.create(vertexShaderSource, pixelShaderSource);
+	bool blitProgramOk = blitRTGpuProgram.create(vertexShaderSource, blitRTPixelShaderSource);
 	currentGpuProgram = &gpuProgram;
-	return true;
+	return mainProgramOk && blitProgramOk;
 }
 
 void Graphics::commitRenderState()
@@ -223,12 +265,17 @@ void Graphics::blitRenderTarget()
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	f32 newWidth, newHeight;
-	// find highest size multiple of videoHeight to fit into the window size
-	// to avoid problems with scaling of the render target image
-	u32 repeatHeight = game->windowHeight / videoHeight;
+	// prefer integer scaling when the window is large enough, otherwise fit fractionally
+	u32 repeatWidth = game->windowWidth / (u32)videoWidth;
+	u32 repeatHeight = game->windowHeight / (u32)videoHeight;
+	u32 repeat = repeatWidth < repeatHeight ? repeatWidth : repeatHeight;
+	f32 scale = repeat >= 1 ? (f32)repeat : fminf((f32)game->windowWidth / videoWidth, (f32)game->windowHeight / videoHeight);
 
-	newHeight = videoHeight * repeatHeight;
-	newWidth = newHeight * (f32)videoWidth / videoHeight;
+	if (scale <= 0.0f)
+		scale = 1.0f;
+
+	newHeight = videoHeight * scale;
+	newWidth = videoWidth * scale;
 
 	Rect rc = { round((game->windowWidth - newWidth) / 2.0f),
 		round((game->windowHeight - newHeight) / 2.0f),
@@ -237,6 +284,14 @@ void Graphics::blitRenderTarget()
 	endFrame();
 	blittedRect = rc;
 	glBindFramebuffer(GL_FRAMEBUFFER, oldFBO);
+}
+
+void Graphics::drawRenderTargetQuad(const Rect& rc)
+{
+	setupBlitRenderTargetRendering();
+	drawVertexCount = 0;
+	drawQuad(rc, { 0, 1, 1, -1 });
+	endFrame();
 }
 
 void Graphics::beginFrame()
@@ -288,6 +343,7 @@ void Graphics::setupBlitRenderTargetRendering()
 	currentGpuProgram = &blitRTGpuProgram;
 	currentGpuProgram->use();
 	setupProjection(game->windowWidth, game->windowHeight);
+	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, renderTargetTextureId);
 	blitRTGpuProgram.setSamplerValue(renderTargetTextureId, "diffuseSampler", 0);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -476,17 +532,15 @@ void Graphics::endFrame()
 
 void Graphics::needToAddVertexCount(u32 count)
 {
-	if ((drawVertexCount + count) < (u32)vertices.size())
+	if ((drawVertexCount + count) <= vertices.size())
 	{
 		// already have space available
 		return;
 	}
 
-	std::vector<Vertex> verts = vertices;
-
-	vertices.resize(vertices.size() * vertexCountGrowFactor + count);
-	vertices.insert(vertices.begin(), verts.begin(), verts.end());
-	vertexBuffer->resize(vertices.size());
+	size_t newSize = (size_t)(vertices.size() * vertexCountGrowFactor) + count;
+	vertices.resize(newSize);
+	vertexBuffer->resize((u32)newSize);
 }
 
 void Graphics::drawCustomQuad(const Vec2& topLeft, const Vec2& topRight, const Vec2& btmRight, const Vec2& btmLeft, const Rect& uvRect, bool rotateUv90)
@@ -889,6 +943,9 @@ void Graphics::drawRotatedQuad(const Rect& rect, const Rect& uvRect, bool rotate
 
 void Graphics::drawText(struct FontResource* font, const Vec2& pos, const std::string& text)
 {
+	if (!font || !font->charsSprite || !font->charsSprite->image || !font->charsSprite->image->valid)
+		return;
+
 	UnicodeString ustr;
 
 	utf8ToUtf32(text.c_str(), ustr);
@@ -898,16 +955,25 @@ void Graphics::drawText(struct FontResource* font, const Vec2& pos, const std::s
 	for (auto& chr : ustr)
 	{
 		auto frame = font->getGlyphSpriteFrame(chr);
+
+		if (frame == ~0u)
+		{
+			i++;
+			continue;
+		}
+
 		auto frameUvRect = font->charsSprite->getFrameUvRect(frame);
-		auto framePixRect = font->charsSprite->getFramePixelRect(frame);
 		auto rc = Rect(crtPos.x, crtPos.y, font->charsSprite->frameWidth, font->charsSprite->frameHeight);
 
 		drawQuad(rc, frameUvRect, font->charsSprite->image->rotated);
 		i32 kern = 0;
 
-		if (i < ustr.size() - 1)
+		if (i + 1 < ustr.size())
 		{
-			auto kern = font->kernings[std::make_pair(chr, ustr[i + 1])];
+			auto kernIter = font->kernings.find(std::make_pair(chr, ustr[i + 1]));
+
+			if (kernIter != font->kernings.end())
+				kern = kernIter->second;
 		}
 
 		crtPos.x += rc.width + kern;
@@ -917,21 +983,35 @@ void Graphics::drawText(struct FontResource* font, const Vec2& pos, const std::s
 
 Vec2 Graphics::getTextSize(struct FontResource* font, const std::string& text)
 {
+	Vec2 textSize;
+
+	if (!font || !font->charsSprite || !font->charsSprite->image || !font->charsSprite->image->valid)
+		return textSize;
+
 	UnicodeString ustr;
 
 	utf8ToUtf32(text.c_str(), ustr);
 	u32 i = 0;
-	Vec2 textSize;
 
 	for (auto& chr : ustr)
 	{
 		auto frame = font->getGlyphSpriteFrame(chr);
+
+		if (frame == ~0u)
+		{
+			i++;
+			continue;
+		}
+
 		auto framePixRect = font->charsSprite->getFramePixelRect(frame);
 		i32 kern = 0;
 
-		if (i < ustr.size() - 1)
+		if (i + 1 < ustr.size())
 		{
-			kern = font->kernings[std::make_pair(chr, ustr[i + 1])];
+			auto kernIter = font->kernings.find(std::make_pair(chr, ustr[i + 1]));
+
+			if (kernIter != font->kernings.end())
+				kern = kernIter->second;
 		}
 
 		textSize.x += framePixRect.width + kern;
@@ -1051,11 +1131,15 @@ u32 Graphics::allocPaletteSlot()
 
 void Graphics::freePaletteSlot(u32 slot)
 {
-	paletteSlots[slot] = false;
+	if (slot < maxPaletteCount)
+		paletteSlots[slot] = false;
 }
 
 void Graphics::uploadPalette(u32 slot, u32* paletteColors)
 {
+	if (slot >= maxPaletteCount || !paletteColors || !palettesTexture)
+		return;
+
 	palettesTexture->updateLayerData(slot, paletteColors);
 }
 
@@ -1065,9 +1149,11 @@ ColorPalette* Graphics::createUserPalette()
 
 	pal->paletteSlot = allocPaletteSlot();
 
-	if (pal->paletteSlot == ~0)
+	if (pal->paletteSlot == ~0u)
 	{
-		return pal;
+		LOG_ERROR("No free palette slots available");
+		delete pal;
+		return nullptr;
 	}
 
 	pal->colors.resize(maxPaletteColorCount);
@@ -1077,12 +1163,20 @@ ColorPalette* Graphics::createUserPalette()
 
 void Graphics::freeUserPalette(ColorPalette* pal)
 {
-	freePaletteSlot(pal->paletteSlot);
+	if (!pal)
+		return;
+
+	if (pal->paletteSlot < maxPaletteCount)
+		freePaletteSlot(pal->paletteSlot);
+
 	delete pal;
 }
 
 void Graphics::drawSprite(SpriteResource* spr, const Rect& rc, u32 frame, f32 angle, ColorPalette* userPalette)
 {
+	if (!spr || !spr->image || !spr->image->valid)
+		return;
+
 	colorMode = (int)ColorMode::Add;
 	color = 0;
 
@@ -1099,9 +1193,13 @@ void Graphics::drawSprite(SpriteResource* spr, const Rect& rc, u32 frame, f32 an
 		{
 			uploadPalette(userPalette->paletteSlot, userPalette->colors.data());
 		}
-		else
+		else if (!spr->paletteInfo.colors.empty())
 		{
 			uploadPalette(spr->paletteInfo.paletteSlot, spr->paletteInfo.colors.data());
+		}
+		else
+		{
+			paletteIndex = 0;
 		}
 	}
 	else
@@ -1119,6 +1217,9 @@ void Graphics::drawSprite(SpriteResource* spr, const Rect& rc, u32 frame, f32 an
 
 void Graphics::drawSpriteCustomQuad(struct SpriteResource* spr, const Vec2& topLeft, const Vec2& topRight, const Vec2& btmRight, const Vec2& btmLeft, u32 frame, f32 angle, struct ColorPalette* userPalette)
 {
+	if (!spr || !spr->image || !spr->image->valid)
+		return;
+
 	colorMode = (int)ColorMode::Add;
 	color = 0;
 
@@ -1130,13 +1231,18 @@ void Graphics::drawSpriteCustomQuad(struct SpriteResource* spr, const Vec2& topL
 		// palette index is inc by 1, 0 means no palette in shader
 		paletteIndex = userPalette ? userPalette->paletteSlot + 1 : spr->paletteInfo.paletteSlot + 1;
 		transparentColorIndex = spr->paletteInfo.transparentColorIndex;
+
 		if (userPalette)
 		{
 			uploadPalette(userPalette->paletteSlot, userPalette->colors.data());
 		}
-		else
+		else if (!spr->paletteInfo.colors.empty())
 		{
 			uploadPalette(spr->paletteInfo.paletteSlot, spr->paletteInfo.colors.data());
+		}
+		else
+		{
+			paletteIndex = 0;
 		}
 	}
 	else

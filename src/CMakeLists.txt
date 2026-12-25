@@ -5,16 +5,35 @@ include(../CMakeUtils.cmake)
 add_source_group(src ./ SRCS)
 add_source_group(engine ./engine ENGINE_SRCS)
 add_source_group(engine/resources ./engine/resources ENGINE_RES_SRCS)
+add_source_group(editor ./editor EDITOR_SRCS)
 add_source_group(binpack ../libs/binpack BINPACK_SRCS)
 add_source_group(lua ../libs/lua LUA_SRCS)
+add_source_group(horus ../libs/horus_ui/src HORUS_SRCS)
 
 list(REMOVE_ITEM LUA_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../libs/lua/onelua.c)
 list(REMOVE_ITEM LUA_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../libs/lua/lua.c)
+list(REMOVE_ITEM HORUS_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../libs/horus_ui/src/demo.cpp)
 
-add_executable(shmup ${SRCS} ${BINPACK_SRCS} ${ENGINE_SRCS} ${ENGINE_RES_SRCS} ${LUAINTF_SRCS} ${LUA_SRCS})
+set(HORUS_BACKEND_SRCS
+	../libs/horus_ui/backends/opengl_graphics.cpp
+	../libs/horus_ui/backends/json_theme_loader.cpp
+	../libs/horus_ui/backends/json_docking_state.cpp
+	../libs/horus_ui/backends/stdio_fileio.cpp
+	../libs/horus_ui/backends/utfcpp.cpp
+	../libs/horus_ui/backends/stb_rectpack.cpp
+)
+
+add_executable(shmup ${SRCS} ${BINPACK_SRCS} ${ENGINE_SRCS} ${ENGINE_RES_SRCS} ${EDITOR_SRCS} ${HORUS_SRCS} ${HORUS_BACKEND_SRCS} ${LUAINTF_SRCS} ${LUA_SRCS})
+
+target_compile_definitions(shmup PRIVATE HUI_STATIC)
 
 target_include_directories(shmup PUBLIC
+	./
 	./engine
+	../libs/horus_ui/include
+	../libs/horus_ui/src
+	../libs/horus_ui/backends
+	../libs/horus_ui/examples/libs
 	../libs/sdl/include
 	../libs/sdlmixer/include
 	../libs/glew/include

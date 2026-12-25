@@ -21,10 +21,11 @@ Rect SpriteResource::getFrameUvRect(u32 frame)
 {
 	Rect rc;
 
+	if (!image || !image->valid || !columns || !frameCount)
+		return rc;
+
 	if (frame >= frameCount)
-	{
-		LOG_ERROR("Frame out of bounds, frame: {} max: {}", frame, frameCount);
-	}
+		frame = frameCount - 1;
 
 	u32 col = frame % columns;
 	u32 row = frame / columns;
@@ -51,6 +52,12 @@ Rect SpriteResource::getFramePixelRect(u32 frame)
 {
 	Rect rc;
 
+	if (!image || !columns || !frameCount)
+		return rc;
+
+	if (frame >= frameCount)
+		frame = frameCount - 1;
+
 	u32 col = frame % columns;
 	u32 row = frame / columns;
 
@@ -75,6 +82,12 @@ Rect SpriteResource::getFramePixelRect(u32 frame)
 Rect SpriteResource::getSheetFramePixelRect(u32 frame)
 {
 	Rect rc;
+
+	if (!image || !columns || !frameCount)
+		return rc;
+
+	if (frame >= frameCount)
+		frame = frameCount - 1;
 
 	u32 col = frame % columns;
 	u32 row = frame / columns;
@@ -142,23 +155,30 @@ bool SpriteResource::load(Json::Value& json)
 		}
 	}
 
-	frameWidth = json.get("frameWidth", Json::Value(0)).asInt();
-	frameHeight = json.get("frameHeight", Json::Value(0)).asInt();
+	i32 fw = json.get("frameWidth", Json::Value(0)).asInt();
+	i32 fh = json.get("frameHeight", Json::Value(0)).asInt();
+	frameWidth = fw > 0 ? (u32)fw : 0;
+	frameHeight = fh > 0 ? (u32)fh : 0;
 	color.parse(json.get("color", color.toString()).asString());
 	auto colMode = json.get("colorMode", "Add").asString();
 
+	image = nullptr;
 	image = loadImage(imagePath);
 
-	if (image)
+	if (!image || !image->valid)
 	{
-		if (!frameWidth) frameWidth = image->width;
-		if (!frameHeight) frameHeight = image->height;
+		LOG_ERROR("Sprite '{}': failed to load image '{}'", path, imagePath);
+		return false;
 	}
 
-	assert(image);
+	if (!frameWidth) frameWidth = image->width;
+	if (!frameHeight) frameHeight = image->height;
 
-	if (!image)
+	if (!frameWidth || !frameHeight || image->width % frameWidth != 0 || image->height % frameHeight != 0)
+	{
+		LOG_ERROR("Sprite '{}': frame size {}x{} does not divide image {}x{}", path, frameWidth, frameHeight, image->width, image->height);
 		return false;
+	}
 
 	columns = image->width / frameWidth;
 	rows = image->height / frameHeight;
@@ -224,6 +244,13 @@ bool SpriteResource::load(Json::Value& json)
 	if (isPalettedTga)
 	{
 		paletteInfo.paletteSlot = Game::instance->graphics->allocPaletteSlot();
+
+		if (paletteInfo.paletteSlot == ~0u)
+		{
+			LOG_WARN("Sprite '{}': no free palette slots", path);
+			paletteInfo.paletteSlot = 0;
+		}
+
 		paletteInfo.transparentColorIndex = json.get("transparentColorIndex", ~0).asInt();
 
 		if (paletteInfo.transparentColorIndex == ~0)
@@ -252,6 +279,30 @@ bool SpriteResource::load(Json::Value& json)
 
 void SpriteResource::computeParamsAfterAtlasGeneration()
 {
+	if (!image || !image->valid || !frameWidth || !frameHeight)
+	{
+		uvFrameWidth = 0;
+		uvFrameHeight = 0;
+		columns = 0;
+		rows = 0;
+		frameCount = 0;
+		return;
+	}
+
+	if (!image->rect.width || !image->rect.height)
+		return;
+
+	columns = image->width / frameWidth;
+	rows = image->height / frameHeight;
+	frameCount = rows * columns;
+
+	if (!columns || !rows)
+	{
+		uvFrameWidth = 0;
+		uvFrameHeight = 0;
+		return;
+	}
+
 	if (image->rotated)
 	{
 		uvFrameWidth = image->uvRect.width / (f32)(image->rect.height / frameHeight);
@@ -262,10 +313,6 @@ void SpriteResource::computeParamsAfterAtlasGeneration()
 		uvFrameWidth = image->uvRect.width / (f32)(image->rect.width / frameWidth);
 		uvFrameHeight = image->uvRect.height / (f32)(image->rect.height / frameHeight);
 	}
-
-	columns = image->width / frameWidth;
-	rows = image->height / frameHeight;
-	frameCount = rows * columns;
 }
 
 void SpriteResource::unload()

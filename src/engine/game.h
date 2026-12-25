@@ -14,6 +14,11 @@
 #include "projectile.h"
 #include "input.h"
 
+namespace editor
+{
+struct Editor;
+}
+
 namespace engine
 {
 struct Unit;
@@ -72,11 +77,11 @@ struct GameScreen
 	bool active = false;
 };
 
-struct GameState
+struct GameStats
 {
 	u32 score = 0;
 	u32 credit = 0;
-	bool playerActive[maxPlayerCount] = { false };
+	std::array<bool, maxPlayerCount> playerActive = { false };
 };
 
 struct CameraState
@@ -144,6 +149,7 @@ struct Game
 	bool vSync = false;
 	bool prebakedAtlas = false;
 	std::string configPath = "game.json";
+	std::string startupScreenScript;
 	std::string dataRoot = "../data/";
 	std::string atlasFolder = "atlas";
 	bool exitGame = false;
@@ -155,23 +161,29 @@ struct Game
 	SDL_GLContext glContext = 0;
 	struct Graphics* graphics = nullptr;
 	struct ResourceLoader* resourceLoader = nullptr;
+	editor::Editor* editor = nullptr;
 	Input input;
 	f32 deltaTime = 0; // can be affected by time slowdown
 	f32 realDeltaTime = 0; // always real time
-	f32 lastTime = 0;
+	u64 lastTime = 0;
 	f32 timeScale = 1.0f;
 	bool pauseGame = false;
 	std::vector<Unit*> units; // all units from all layers
 	std::vector<Unit*> newUnits;
 	std::vector<Projectile> projectilePool;
+	std::vector<Projectile*> freeProjectiles;
 	std::vector<Projectile*> projectiles;
 	CollisionMatrix collisionMatrix;
 	struct Music* music = nullptr;
 	std::vector<std::pair<std::string /*map name*/, std::string /*map path*/>> maps;
 	u32 currentMapIndex = 0;
+	bool pendingMapChange = false;
+	i32 pendingMapIndex = -1;
+	bool updatingUnits = false;
+	bool shutdownDone = false;
 	TilemapResource* map = nullptr;
 	std::vector<GameScreen*> gameScreens;
-	GameState gameState;
+	GameStats gameStats;
 	CameraState cameraState;
 	TimeScaleState timeScaleState;
 	ScreenFx screenFx;

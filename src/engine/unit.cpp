@@ -229,7 +229,17 @@ void Unit::initializeFrom(UnitResource* res)
 
 	if (res->rootName.size())
 	{
-		root = spriteMap[res->sprites[res->rootName]];
+		auto rootIter = res->sprites.find(res->rootName);
+
+		if (rootIter != res->sprites.end() && rootIter->second)
+		{
+			auto spriteIter = spriteMap.find(rootIter->second);
+			root = spriteIter != spriteMap.end() ? spriteIter->second : nullptr;
+		}
+		else
+		{
+			LOG_WARN("Root sprite '{}' not found in unit '{}'", res->rootName, name);
+		}
 	}
 
 	// if no root specified, use first sprite as root
@@ -241,6 +251,10 @@ void Unit::initializeFrom(UnitResource* res)
 	for (auto& iter : res->sprites)
 	{
 		SpriteInstanceResource* sprRes = iter.second;
+
+		if (!sprRes)
+			continue;
+
 		Sprite* spr = spriteMap[sprRes];
 
 		if (spr == root)
@@ -255,7 +269,7 @@ void Unit::initializeFrom(UnitResource* res)
 		{
 			auto parentIter = res->sprites.find(sprRes->parentName);
 
-			if (parentIter != res->sprites.end())
+			if (parentIter != res->sprites.end() && parentIter->second && spriteMap.find(parentIter->second) != spriteMap.end())
 			{
 				parent = spriteMap[parentIter->second];
 			}
@@ -308,12 +322,26 @@ void Unit::initializeFrom(UnitResource* res)
 	// create weapons
 	for (auto& weaponRes : res->weapons)
 	{
+		if (!weaponRes.second || !weaponRes.second->weaponResource)
+		{
+			LOG_ERROR("Unit '{}': weapon '{}' has no resource", name, weaponRes.first);
+			continue;
+		}
+
+		auto spriteIter = spriteMap.find(weaponRes.second->attachTo);
+
+		if (spriteIter == spriteMap.end() || !spriteIter->second)
+		{
+			LOG_ERROR("Unit '{}': weapon '{}' has no attached sprite", name, weaponRes.first);
+			continue;
+		}
+
 		Weapon* weapon = new Weapon();
 
 		weapon->initializeFrom(weaponRes.second->weaponResource);
 		weapon->parentUnit = this;
 		weapon->groupIndex = weaponRes.second->groupIndex;
-		weapon->attachTo = spriteMap[weaponRes.second->attachTo];
+		weapon->attachTo = spriteIter->second;
 		weapon->active = weaponRes.second->active;
 		weapon->params.ammo = weaponRes.second->ammo;
 		weapon->autoFire = weaponRes.second->autoFire;
@@ -480,10 +508,24 @@ void Unit::updateSpriteTransforms(Sprite* sprite)
 void Unit::load(TilemapObject& object)
 {
 	name = object.name;
-	currentAnimationName = object.properties["animationName"];
+
+	auto animIter = object.properties.find("animationName");
+
+	if (animIter != object.properties.end())
+		currentAnimationName = animIter->second;
+
 	visible = object.visible;
-	shadow = object.properties["shadow"] == "true";
-	speed = atof(object.properties["speed"].c_str());
+
+	auto shadowIter = object.properties.find("shadow");
+	shadow = shadowIter != object.properties.end() && shadowIter->second == "true";
+
+	auto speedIter = object.properties.find("speed");
+
+	if (speedIter != object.properties.end() && !speedIter->second.empty())
+	{
+		speed = atof(speedIter->second.c_str());
+	}
+
 	if (!root) root = new Sprite();
 	if (root) root->position = object.position;
 	buildSpriteHierarchy();
@@ -611,6 +653,13 @@ void Unit::computeHealth()
 
 		health += spr->health;
 		maxHealth += spr->maxHealth;
+	}
+
+	if (maxHealth <= 0.0f)
+	{
+		health = 0;
+		maxHealth = 0;
+		return;
 	}
 
 	health = health / maxHealth * 100;

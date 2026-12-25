@@ -4,16 +4,18 @@ namespace engine
 {
 bool Parameters::load(Json::Value& json)
 {
-	Parameter p;
+	auto memberNames = json.getMemberNames();
 
-	for (int j = 0; j < json.getMemberNames().size(); j++)
+	for (auto& paramName : memberNames)
 	{
-		auto paramName = json.getMemberNames()[j];
+		Parameter p;
 		auto paramJson = json[paramName];
+		p.type = Parameter::Type::String;
 
 		switch (paramJson.type())
 		{
 		case Json::ValueType::intValue:
+		case Json::ValueType::uintValue:
 			p.type = Parameter::Type::Int;
 			p.value.intVal = paramJson.asInt();
 			break;
@@ -29,6 +31,8 @@ bool Parameters::load(Json::Value& json)
 			p.type = Parameter::Type::String;
 			p.stringVal = paramJson.asString();
 			break;
+		default:
+			break;
 		}
 
 		parameters.insert(std::make_pair(paramName, p));
@@ -42,17 +46,33 @@ int Parameters::getInt(const std::string& name, int defaultValue)
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
 
-	if (iter->second.type == Parameter::Type::Float)
-		return iter->second.value.floatVal;
+	if (iter->second.type == Parameter::Type::Int)
+		return iter->second.value.intVal;
 
-	return iter->second.value.intVal;
+	if (iter->second.type == Parameter::Type::Float)
+		return (int)iter->second.value.floatVal;
+
+	if (iter->second.type == Parameter::Type::Bool)
+		return iter->second.value.boolVal ? 1 : 0;
+
+	return defaultValue;
 }
 
 bool Parameters::getBool(const std::string& name, bool defaultValue)
 {
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
-	return iter->second.value.boolVal;
+
+	if (iter->second.type == Parameter::Type::Bool)
+		return iter->second.value.boolVal;
+
+	if (iter->second.type == Parameter::Type::Int)
+		return iter->second.value.intVal != 0;
+
+	if (iter->second.type == Parameter::Type::Float)
+		return iter->second.value.floatVal != 0.0f;
+
+	return defaultValue;
 }
 
 f32 Parameters::getFloat(const std::string& name, f32 defaultValue)
@@ -60,23 +80,34 @@ f32 Parameters::getFloat(const std::string& name, f32 defaultValue)
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
 
-	if (iter->second.type == Parameter::Type::Int)
-		return iter->second.value.intVal;
+	if (iter->second.type == Parameter::Type::Float)
+		return iter->second.value.floatVal;
 
-	return iter->second.value.floatVal;
+	if (iter->second.type == Parameter::Type::Int)
+		return (f32)iter->second.value.intVal;
+
+	if (iter->second.type == Parameter::Type::Bool)
+		return iter->second.value.boolVal ? 1.0f : 0.0f;
+
+	return defaultValue;
 }
 
 std::string Parameters::getString(const std::string& name, const std::string& defaultValue)
 {
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
-	return iter->second.stringVal;
+
+	if (iter->second.type == Parameter::Type::String)
+		return iter->second.stringVal;
+
+	return defaultValue;
 }
 
 Vec2 Parameters::getVec2(const std::string& name, const Vec2& defaultValue)
 {
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
+	if (iter->second.type != Parameter::Type::String) return defaultValue;
 
 	if (!iter->second.wasParsed)
 	{
@@ -91,6 +122,7 @@ Color Parameters::getColor(const std::string& name, const Color& defaultValue)
 {
 	auto iter = parameters.find(name);
 	if (iter == parameters.end()) return defaultValue;
+	if (iter->second.type != Parameter::Type::String) return defaultValue;
 
 	if (!iter->second.wasParsed)
 	{

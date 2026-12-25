@@ -6,8 +6,10 @@ namespace engine
 bool WeaponResource::load(Json::Value& json)
 {
 	script = loader->loadScript(json.get("script", "").asString());
-	projectileUnit = loader->loadUnit(json.get("projectileUnit", "").asString());
+	auto projectileUnitPath = json.get("projectileUnit", "").asString();
+	projectileUnit = projectileUnitPath.empty() ? nullptr : loader->loadUnit(projectileUnitPath);
 	params.fireDamage = json.get("fireDamage", params.fireDamage).asFloat();
+	params.hasFireDamage = json.isMember("fireDamage");
 	params.beamWidth = json.get("beamWidth", params.beamWidth).asFloat();
 	auto beamBodyTypeStr = json.get("beamBodyType", "Repeat").asString();
 	if (beamBodyTypeStr == "Repeat") params.beamBodyType = BeamBodyType::Repeat;
@@ -51,11 +53,29 @@ bool WeaponResource::load(Json::Value& json)
 	if (typeStr == "Projectile") params.type = Type::Projectile;
 	else if (typeStr == "Beam") params.type = Type::Beam;
 
+	if (params.type == Type::Projectile && !projectileUnit)
+	{
+		LOG_ERROR("Weapon '{}': projectile weapon has no valid projectileUnit", path);
+		return false;
+	}
+
 	if (params.type == Type::Beam)
 	{
-		beamBeginSprite = loader->loadSprite(json.get("beamBeginSprite", "").asString());
-		beamEndSprite = loader->loadSprite(json.get("beamEndSprite", "").asString());
-		beamBodySprite = loader->loadSprite(json.get("beamBodySprite", "").asString());
+		auto loadBeamSprite = [&](const char* key) -> SpriteResource*
+		{
+			auto spritePath = json.get(key, "").asString();
+			return spritePath.empty() ? nullptr : loader->loadSprite(spritePath);
+		};
+
+		beamBeginSprite = loadBeamSprite("beamBeginSprite");
+		beamEndSprite = loadBeamSprite("beamEndSprite");
+		beamBodySprite = loadBeamSprite("beamBodySprite");
+
+		if (!beamBeginSprite || !beamEndSprite || !beamBodySprite)
+		{
+			LOG_ERROR("Weapon '{}': beam weapon is missing beam sprites", path);
+			return false;
+		}
 	}
 
 	if (rotTypeStr == "Custom") params.rotationType = RotationType::Custom;

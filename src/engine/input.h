@@ -73,9 +73,11 @@ struct Input
 	void update();
 	void searchControllers();
 	void initialize();
+	void shutdown();
+	~Input();
 
 private:
-	u32 getGamepadIndex(SDL_JoystickID id);
+	i32 getGamepadIndex(SDL_JoystickID id);
 
 	void registerKey(u32 key, const std::string& name);
 	void registerMouseButton(u32 btn, const std::string& name);

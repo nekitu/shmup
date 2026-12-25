@@ -19,7 +19,7 @@ void TilemapLayer::render(struct Graphics* gfx)
 {
 	Unit::render(gfx);
 
-	if (!tilemapLayerResource->visible)
+	if (!tilemapLayerResource || !tilemapLayerResource->visible)
 		return;
 
 	switch (tilemapLayerResource->type)
@@ -39,22 +39,36 @@ void TilemapLayer::renderTiles(struct Graphics* gfx)
 
 	for (auto& chunk : layer.chunks)
 	{
+		if (chunk.size.x <= 0)
+			continue;
+
 		int tileIndex = 0;
 
 		for (auto& tile : chunk.tiles)
 		{
 			auto tilesetInfo = layer.tilemapResource->getTilesetInfoByTileId(tile);
+
+			if (!tilesetInfo.tileset || !tilesetInfo.tileset->image || !tilesetInfo.tileset->image->valid)
+			{
+				++tileIndex;
+				continue;
+			}
+
 			auto tileData = tilesetInfo.tileset->findTileData(tile - tilesetInfo.firstGid);
+			u32 drawTile = tile;
 
 			if (tileData)
 			{
 				if (tileData->frames.size())
 				{
-					tile = tilesetInfo.firstGid + tileData->frames[tileData->currentFrame].tileId;
+					if (tileData->currentFrame >= tileData->frames.size())
+						tileData->currentFrame = 0;
+
+					drawTile = tilesetInfo.firstGid + tileData->frames[tileData->currentFrame].tileId;
 				}
 			}
 
-			if (!tile)
+			if (!drawTile)
 			{
 				++tileIndex;
 				continue;
@@ -78,7 +92,7 @@ void TilemapLayer::renderTiles(struct Graphics* gfx)
 			rc.y = boundingBox.y + layer.offset.y + chunk.position.y * tileSize.y + offsY;
 			rc.width = layer.tilemapResource->tileSize.x;
 			rc.height = layer.tilemapResource->tileSize.y;
-			auto uv = tilesetInfo.tileset->getTileRectTexCoord(tile - tilesetInfo.firstGid);
+			auto uv = tilesetInfo.tileset->getTileRectTexCoord(drawTile - tilesetInfo.firstGid);
 
 			rc.x = round(rc.x);
 			rc.y = round(rc.y);
@@ -92,6 +106,9 @@ void TilemapLayer::renderTiles(struct Graphics* gfx)
 
 void TilemapLayer::renderImage(Graphics* gfx)
 {
+	if (!tilemapLayerResource || !tilemapLayerResource->image || !tilemapLayerResource->image->valid)
+		return;
+
 	if (!tilemapLayerResource->repeatCount)
 	{
 		Rect rc = boundingBox;

@@ -30,7 +30,7 @@
     {
       "name": "bomb",
       "relativeToRoot": false,
-      "health": 1000000,
+      "health": 100,
       "visible": false,
       "sprite": "sprites/bomb",
       "position": "120 160",
@@ -43,7 +43,7 @@
     },
     {
       "name": "body",
-      "health": 1000000,
+      "health": 100,
       "sprite": "sprites/player",
       "position": "0 0",
       "scale": "1 1",

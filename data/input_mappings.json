@@ -23,5 +23,6 @@
   "player2_fire3": ["delete", "buttony[1]"],
   "reloadScripts": ["f5"],
   "reloadSprites": ["f6"],
-  "reloadAnimations": ["f7"]
+  "reloadAnimations": ["f7"],
+  "toggleEditor": ["f11"]
 }

@@ -16,8 +16,7 @@ struct Parameters
 		bool boolVal;
 		f32 floatVal;
 
-		ParamValue() {}
-		~ParamValue() {}
+		ParamValue() : intVal(0) {}
 	};
 
 	struct Parameter

@@ -16,6 +16,7 @@
 #include "sprite.h"
 #include <json/json.h>
 #include "utils.h"
+#include <algorithm>
 
 #ifndef _WIN32
 #include <signal.h>
@@ -43,7 +44,11 @@ void debugBreak()
 
 void ResourceLoader::unload(struct Resource* res)
 {
-	res->usageCount--;
+	if (!res)
+		return;
+
+	if (res->usageCount > 0)
+		res->usageCount--;
 
 	if (res->usageCount <= 0)
 	{
@@ -52,6 +57,9 @@ void ResourceLoader::unload(struct Resource* res)
 		if (iter != resources.end())
 		{
 			resources.erase(iter);
+			sprites.erase(std::remove(sprites.begin(), sprites.end(), (SpriteResource*)res), sprites.end());
+			scripts.erase(std::remove(scripts.begin(), scripts.end(), (ScriptResource*)res), scripts.end());
+			res->unload();
 			delete res;
 		}
 	}
@@ -69,7 +77,12 @@ void ResourceLoader::reloadScripts()
 	LOG_INFO("Shutdown Lua...");
 	shutdownLua();
 	LOG_INFO("Initializing Lua...");
-	initializeLua();
+
+	if (!initializeLua())
+	{
+		LOG_ERROR("Failed to reinitialize Lua during script reload");
+		return;
+	}
 
 	Json::Value json;
 
@@ -149,6 +162,7 @@ void ResourceLoader::reloadSprites()
 	if (!Game::instance->prebakedAtlas)
 	{
 		Game::instance->graphics->atlas->create(Graphics::textureAtlasWidth, Graphics::textureAtlasWidth);
+		Game::instance->graphics->atlas->addWhiteImage();
 	}
 
 	for (auto& res : resources)
@@ -224,7 +238,10 @@ SpriteResource* ResourceLoader::loadSprite(const std::string& path)
 {
 	checkForEmptyPath("loadSprite", path);
 	auto res = loadResource<SpriteResource, ResourceType::Sprite>(path);
-	sprites.push_back(res);
+
+	if (res && std::find(sprites.begin(), sprites.end(), res) == sprites.end())
+		sprites.push_back(res);
+
 	return res;
 }
 
@@ -276,7 +293,13 @@ ScriptResource* ResourceLoader::loadScript(const std::string& path)
 	res->type = ResourceType::Script;
 	res->loader = this;
 	res->path = path;
-	res->load(json);
+
+	if (!res->load(json))
+	{
+		delete res;
+		return nullptr;
+	}
+
 	resources[path] = res;
 	scripts.push_back(res);
 	return res;

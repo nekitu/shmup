@@ -110,11 +110,29 @@ bool GpuProgram::create(const std::string& vsSrc, const std::string& psSrc)
 
 void GpuProgram::destroy()
 {
-	glDetachShader(program, vertexShader);
-	glDetachShader(program, pixelShader);
-	glDeleteShader(vertexShader);
-	glDeleteShader(pixelShader);
-	glDeleteProgram(program);
+	if (vertexShader)
+	{
+		if (program)
+			glDetachShader(program, vertexShader);
+
+		glDeleteShader(vertexShader);
+		vertexShader = 0;
+	}
+
+	if (pixelShader)
+	{
+		if (program)
+			glDetachShader(program, pixelShader);
+
+		glDeleteShader(pixelShader);
+		pixelShader = 0;
+	}
+
+	if (program)
+	{
+		glDeleteProgram(program);
+		program = 0;
+	}
 }
 
 void GpuProgram::use()

@@ -57,6 +57,7 @@ struct AtlasImage
 	Rect rect;
 	u32 width = 0, height = 0;
 	bool bleedOut = false;
+	bool valid = false;
 	Rgba32* cachedImageData = nullptr; // valid only when atlas not prebaked
 
 	Rgba32 getPixel(u32 x, u32 y);

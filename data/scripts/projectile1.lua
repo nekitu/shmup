@@ -8,6 +8,9 @@ function C:init(unit)
 end
 
 function C:onUpdate()
+  for _, c in ipairs(self.controllers) do
+    c:onUpdate()
+  end
 end
 
 function C:onCollide(other, cols)

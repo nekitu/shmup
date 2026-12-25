@@ -13,6 +13,7 @@ int main(int argc, char** args)
 	}
 
 	game.mainLoop();
+	game.shutdown();
 
 	return 0;
 }

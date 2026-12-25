@@ -28,6 +28,7 @@
 #include "projectile.h"
 #include "tilemap_layer.h"
 #include <filesystem>
+#include <algorithm>
 #define STB_IMAGE_IMPLEMENTATION
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic push
@@ -38,6 +39,7 @@
 #pragma GCC diagnostic pop
 #endif
 #include "particle_system.h"
+#include "editor/editor.h"
 
 namespace engine
 {
@@ -70,6 +72,7 @@ Game::Game()
 
 Game::~Game()
 {
+	shutdown();
 }
 
 std::string Game::makeFullDataPath(const std::string relativeDataPath)
@@ -81,12 +84,16 @@ void Game::loadConfig()
 {
 	Json::Value json;
 
-	if (!loadJson(makeFullDataPath(configPath), json)) return;
+	if (!loadJson(makeFullDataPath(configPath), json))
+	{
+		LOG_WARN("Using default config; failed to load '{}'", configPath);
+		return;
+	}
 
-	windowWidth = json.get("windowWidth", windowWidth).asInt();
-	windowHeight = json.get("windowHeight", windowHeight).asInt();
-	videoWidth = json.get("videoWidth", videoWidth).asInt();
-	videoHeight = json.get("videoHeight", videoHeight).asInt();
+	windowWidth = json.get("windowWidth", windowWidth).asUInt();
+	windowHeight = json.get("windowHeight", windowHeight).asUInt();
+	videoWidth = json.get("videoWidth", videoWidth).asUInt();
+	videoHeight = json.get("videoHeight", videoHeight).asUInt();
 	windowTitle = json.get("windowTitle", windowTitle).asString();
 	fullscreen = json.get("fullscreen", fullscreen).asBool();
 	vSync = json.get("vSync", vSync).asBool();
@@ -94,7 +101,14 @@ void Game::loadConfig()
 	pauseOnAppDeactivate = json.get("pauseOnAppDeactivate", pauseOnAppDeactivate).asBool();
 	muteSounds = json.get("muteSounds", muteSounds).asBool();
 	muteMusic = json.get("muteMusic", muteMusic).asBool();
+	startupScreenScript = json.get("startupScreenScript", startupScreenScript).asString();
 	cameraState.speed = json.get("cameraSpeed", cameraState.speed).asFloat();
+
+	if (windowWidth == 0) windowWidth = 800;
+	if (windowHeight == 0) windowHeight = 600;
+	if (videoWidth == 0) videoWidth = 240;
+	if (videoHeight == 0) videoHeight = 320;
+
 	auto parallaxPixelSize = json.get("cameraParallaxPixelSize", cameraState.parallaxScale * videoWidth / 2.0f).asInt();
 
 	// compute the parallax scale from pixels size 
@@ -105,22 +119,49 @@ void Game::loadConfig()
 	for (u32 i = 0; i < screensJson.size(); i++)
 	{
 		Json::Value& screenInfoJson = screensJson[i];
+		auto path = screenInfoJson.get("path", "").asString();
+
+		if (path.empty())
+		{
+			LOG_WARN("Skipping screen entry {} with empty path", i);
+			continue;
+		}
+
 		GameScreen* gs = new GameScreen();
 
 		gs->id = i + 1;
-		auto path = screenInfoJson["path"].asString();
 		auto pos = path.find_last_of("/");
-		
+
 		if (pos != std::string::npos)
-		{
 			gs->name = path.substr(pos + 1);
-		}
+		else
+			gs->name = path;
 
 		gs->path = path;
-		gs->active = screenInfoJson["active"].asBool();
+		gs->active = screenInfoJson.get("active", false).asBool();
 		gameScreens.push_back(gs);
 
-		LOG_INFO("Adding game screen: {} path: {}", gs->name, screenInfoJson["path"].asString());
+		LOG_INFO("Adding game screen: {} path: {}", gs->name, path);
+	}
+
+	if (!gameScreens.empty() && !startupScreenScript.empty())
+	{
+		bool anyActive = false;
+
+		for (auto& gs : gameScreens)
+			anyActive = anyActive || gs->active;
+
+		if (!anyActive)
+		{
+			for (auto& gs : gameScreens)
+			{
+				if (gs->path == startupScreenScript)
+				{
+					gs->active = true;
+					break;
+				}
+			}
+		}
 	}
 
 	auto mapsJson = json.get("tilemaps", Json::ValueType::arrayValue);
@@ -128,8 +169,17 @@ void Game::loadConfig()
 	for (u32 i = 0; i < mapsJson.size(); i++)
 	{
 		Json::Value& mapInfoJson = mapsJson[i];
-		LOG_INFO("Map: {} in {}", mapInfoJson["title"].asCString(), mapInfoJson["path"].asCString());
-		maps.push_back(std::make_pair(mapInfoJson["title"].asCString(), mapInfoJson["path"].asString()));
+		auto title = mapInfoJson.get("title", "").asString();
+		auto mapPath = mapInfoJson.get("path", "").asString();
+
+		if (mapPath.empty())
+		{
+			LOG_WARN("Skipping map entry {} with empty path", i);
+			continue;
+		}
+
+		LOG_INFO("Map: {} in {}", title, mapPath);
+		maps.push_back(std::make_pair(title, mapPath));
 	}
 }
 
@@ -168,6 +218,12 @@ bool Game::initialize()
 		SDL_WINDOWPOS_CENTERED,
 		windowWidth, windowHeight, SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
 
+	if (!window)
+	{
+		LOG_ERROR("Cannot create window: {}", SDL_GetError());
+		return false;
+	}
+
 	if (fullscreen)
 	{
 		int w, h;
@@ -185,7 +241,12 @@ bool Game::initialize()
 		return false;
 	}
 
-	SDL_GL_MakeCurrent(window, glContext);
+	if (SDL_GL_MakeCurrent(window, glContext) != 0)
+	{
+		LOG_ERROR("Cannot make GL context current: {}", SDL_GetError());
+		return false;
+	}
+
 	SDL_GL_SetSwapInterval(vSync ? 1 : 0);
 	SDL_ShowWindow(window);
 	SDL_RaiseWindow(window);
@@ -218,45 +279,79 @@ bool Game::initialize()
 
 	initializeAudio();
 	graphics = new Graphics(this);
+
+	if (!graphics->initialized)
+	{
+		LOG_ERROR("Graphics initialization failed");
+		return false;
+	}
+
 	resourceLoader = new ResourceLoader();
 	resourceLoader->atlas = graphics->atlas;
+	editor = new editor::Editor(this);
 
 	cameraState.offscreenBoundary = Rect(0, 0, graphics->videoWidth, graphics->videoHeight);
 	cameraState.offscreenBoundary = cameraState.offscreenBoundary.getCenterScaled(cameraState.offscreenBoundaryScale);
 
-	initializeLua();
+	if (!initializeLua())
+	{
+		LOG_ERROR("Lua initialization failed");
+		return false;
+	}
+
 	input.initialize();
 	input.loadActions("input_actions");
 	input.loadMappings("input_mappings");
 
 	music = new Music();
 	projectilePool.resize(maxProjectileCount);
+	freeProjectiles.reserve(maxProjectileCount);
+
+	for (auto& proj : projectilePool)
+		freeProjectiles.push_back(&proj);
+
 	preloadSprites();
 	preloadTilesetAndTilemapImages();
 
 	if (!prebakedAtlas)
 	{
 		LOG_INFO("Packing atlas sprites...");
-		graphics->atlas->pack();
+
+		if (!graphics->atlas->pack())
+			LOG_ERROR("Atlas packing reported errors");
+
+		LOG_INFO("Computing sprite params after packing...");
+
+		for (auto& spriteResource : resourceLoader->sprites)
+		{
+			spriteResource->computeParamsAfterAtlasGeneration();
+		}
 	}
 
-	lastTime = SDL_GetTicks();
+	lastTime = SDL_GetTicks64();
 
 	LOG_INFO("Initializing active game screens...");
 
 	for (auto& gs : gameScreens)
 	{
 		gs->script = resourceLoader->loadScript(gs->path);
+
+		if (!gs->script)
+		{
+			LOG_ERROR("Cannot load screen script '{}'", gs->path);
+			continue;
+		}
+
 		gs->scriptClass = gs->script->createClassInstance(gs);
 
-		if (gs->active)
+		if (gs->active && gs->scriptClass)
 		{
 			LOG_INFO("Activate game screen: {}", gs->name);
 			CALL_LUA_FUNC2(gs->scriptClass, "onActivate");
 		}
 	}
 
-	lastTime = SDL_GetTicks();
+	lastTime = SDL_GetTicks64();
 
 	LOG_INFO("Game initialization done");
 
@@ -265,20 +360,140 @@ bool Game::initialize()
 
 void Game::shutdown()
 {
+	if (shutdownDone)
+		return;
+
+	shutdownDone = true;
+
+	if (editor)
+	{
+		editor->shutdown();
+		delete editor;
+		editor = nullptr;
+	}
+
+	if (music)
+	{
+		delete music;
+		music = nullptr;
+	}
+
+	for (auto& gs : gameScreens)
+	{
+		if (gs->scriptClass)
+			CALL_LUA_FUNC2(gs->scriptClass, "onDeactivate");
+
+		delete gs->scriptClass;
+		gs->scriptClass = nullptr;
+		delete gs;
+	}
+
+	gameScreens.clear();
+
+	for (auto& unit : units)
+		delete unit;
+
+	units.clear();
+
+	for (auto& unit : newUnits)
+		delete unit;
+
+	newUnits.clear();
+	projectiles.clear();
+	projectilePool.clear();
+	freeProjectiles.clear();
+
+	if (resourceLoader)
+	{
+		for (auto& res : resourceLoader->resources)
+		{
+			if (!res.second)
+				continue;
+
+			if (res.second->type == ResourceType::Script)
+			{
+				delete res.second;
+			}
+			else
+			{
+				res.second->unload();
+				delete res.second;
+			}
+		}
+
+		resourceLoader->resources.clear();
+		resourceLoader->sprites.clear();
+		resourceLoader->scripts.clear();
+		delete resourceLoader;
+		resourceLoader = nullptr;
+	}
+
+	shutdownLua();
+
+	if (graphics)
+	{
+		delete graphics;
+		graphics = nullptr;
+	}
+
+	input.shutdown();
+
+	if (glContext)
+	{
+		SDL_GL_DeleteContext(glContext);
+		glContext = nullptr;
+	}
+
+	if (window)
+	{
+		SDL_DestroyWindow(window);
+		window = nullptr;
+	}
+
 	Mix_CloseAudio();
+	Mix_Quit();
+	SDL_Quit();
 }
 
 void Game::createPlayers()
 {
 	for (u32 i = 0; i < maxPlayerCount; i++)
 	{
-		playerState[i].unit = new Unit();
-		playerState[i].unit->initializeFrom(resourceLoader->loadUnit("units/player"));
-		playerState[i].unit->name = "Player" + std::to_string(i + 1);
-		playerState[i].unit->root->position.x = graphics->videoWidth / 2;
-		playerState[i].unit->root->position.y = graphics->videoHeight / 2;
-		playerState[i].unit->layerIndex = (u32)~0 - 1;
-		newUnits.push_back(playerState[i].unit);
+		if (playerState[i].unit)
+		{
+			Unit* oldUnit = playerState[i].unit;
+
+			units.erase(std::remove(units.begin(), units.end(), oldUnit), units.end());
+			newUnits.erase(std::remove(newUnits.begin(), newUnits.end(), oldUnit), newUnits.end());
+			CALL_LUA_FUNC2(oldUnit->scriptClass, "onDelete");
+			delete oldUnit;
+			playerState[i].unit = nullptr;
+		}
+
+		auto unitRes = resourceLoader->loadUnit("units/player");
+
+		if (!unitRes)
+		{
+			LOG_ERROR("Cannot load player unit resource");
+			continue;
+		}
+
+		auto unit = new Unit();
+		unit->initializeFrom(unitRes);
+
+		if (!unit->root)
+		{
+			LOG_ERROR("Player unit has no root sprite");
+			delete unit;
+			continue;
+		}
+
+		unit->name = "Player" + std::to_string(i + 1);
+		unit->root->position.x = graphics->videoWidth / 2;
+		unit->root->position.y = graphics->videoHeight / 2;
+		unit->layerIndex = (u32)~0 - 1;
+		playerState[i].unit = unit;
+		newUnits.push_back(unit);
 	}
 }
 
@@ -322,7 +537,7 @@ void Game::updateCamera()
 	else
 	{
 		cameraState.position.x += cameraState.speed * deltaTime;
-		cameraState.position.x = cameraState.parallaxOffset;
+		cameraState.position.y = cameraState.parallaxOffset;
 	}
 }
 
@@ -334,6 +549,11 @@ void Game::mainLoop()
 		updateTimeScaleAnimation();
 		input.update();
 		music->update();
+
+		if (input.wasPressed("toggleEditor") && editor)
+		{
+			editor->toggle();
+		}
 
 #ifdef ENGINE_DEVMODE
 		if (input.isDown("exit"))
@@ -363,12 +583,12 @@ void Game::mainLoop()
 		{
 			pauseGame = !pauseGame;
 		}
-
+#endif
 		if (pauseGame)
 		{
 			deltaTime = 0;
 		}
-#endif
+
 		for (auto& scr : gameScreens)
 		{
 			if (scr->active)
@@ -381,6 +601,8 @@ void Game::mainLoop()
 		updateCamera();
 		updateTileAnimations();
 
+		updatingUnits = true;
+
 		for (auto& unit : units)
 		{
 			unit->update(this);
@@ -390,6 +612,16 @@ void Game::mainLoop()
 		{
 			if (proj->used)
 				proj->update(this);
+		}
+
+		updatingUnits = false;
+
+		if (pendingMapChange)
+		{
+			pendingMapChange = false;
+			i32 pendingIndex = pendingMapIndex;
+			pendingMapIndex = -1;
+			changeMapByIndex(pendingIndex);
 		}
 
 		// add the new created units
@@ -454,9 +686,16 @@ void Game::mainLoop()
 
 		graphics->endFrame();
 
-		// display the render target contents in the main backbuffer
-		graphics->blitRenderTarget();
-		SDL_GL_SwapWindow(window);
+		if (editor && editor->isEnabled())
+		{
+			editor->render();
+		}
+		else
+		{
+			// display the render target contents in the main backbuffer
+			graphics->blitRenderTarget();
+			SDL_GL_SwapWindow(window);
+		}
 	}
 }
 
@@ -958,11 +1197,16 @@ void Game::preloadTilesetAndTilemapImages()
 							data = stbi_load(Game::instance->makeFullDataPath(str).c_str(), &width, &height, &comp, 4);
 
 							if (!data)
-								return;
+							{
+								LOG_ERROR("Cannot preload image '{}': {}", str, stbi_failure_reason());
+								continue;
+							}
 						}
 
 						Game::instance->graphics->atlas->addImage(str, (Rgba32*)data, width, height);
-						delete[] data;
+
+						if (data)
+							stbi_image_free(data);
 					}
 				}
 				else if (p.is_directory())
@@ -983,10 +1227,15 @@ void Game::preloadTilesetAndTilemapImages()
 
 void Game::computeDeltaTime()
 {
-	f32 ticks = SDL_GetTicks();
-	realDeltaTime = deltaTime = (ticks - lastTime) / 1000.0f;
-	deltaTime *= timeScale;
+	u64 ticks = SDL_GetTicks64();
+	u64 elapsed = ticks >= lastTime ? ticks - lastTime : 0;
 	lastTime = ticks;
+	realDeltaTime = deltaTime = (f32)elapsed / 1000.0f;
+
+	if (realDeltaTime > 0.1f)
+		realDeltaTime = 0.1f;
+
+	deltaTime = realDeltaTime * timeScale;
 }
 
 void Game::animateTimeScale(f32 targetTimeScale, f32 holdSeconds, f32 inSpeed, f32 outSpeed)
@@ -1011,6 +1260,14 @@ void Game::animateCameraSpeed(f32 towardsSpeed, f32 animSpeed)
 
 void Game::shakeCamera(const Vec2& force, f32 duration, u32 count)
 {
+	if (count == 0 || duration <= 0.0f)
+	{
+		screenFx.doingShake = false;
+		screenFx.shakeCounter = 0;
+		cameraState.positionOffset.clear();
+		return;
+	}
+
 	screenFx.doingShake = true;
 	screenFx.shakeTimer = 0;
 	screenFx.shakeForce = force;
@@ -1020,6 +1277,9 @@ void Game::shakeCamera(const Vec2& force, f32 duration, u32 count)
 
 void Game::fadeScreen(const Color& color1, const Color& color2, f32 duration, bool revertBackAfter, u32 layer)
 {
+	if (duration <= 0.0f)
+		duration = 0.0001f;
+
 	screenFx.doingFade = true;
 	screenFx.fadeTimer = 0;
 	screenFx.fadeLayer = layer;
@@ -1034,16 +1294,22 @@ void Game::updateScreenFx()
 {
 	if (screenFx.doingShake)
 	{
-		f32 slice = screenFx.shakeDuration / (f32)screenFx.shakeCount;
-		screenFx.shakeTimer += deltaTime;
-
-		if (screenFx.shakeTimer >= slice && !screenFx.shakeCounter)
+		if (screenFx.shakeCount == 0 || screenFx.shakeDuration <= 0.0f)
 		{
 			screenFx.doingShake = false;
 			cameraState.positionOffset.clear();
 		}
 		else
-			if (screenFx.shakeTimer >= slice && screenFx.shakeCounter)
+		{
+			f32 slice = screenFx.shakeDuration / (f32)screenFx.shakeCount;
+			screenFx.shakeTimer += deltaTime;
+
+			if (screenFx.shakeTimer >= slice && !screenFx.shakeCounter)
+			{
+				screenFx.doingShake = false;
+				cameraState.positionOffset.clear();
+			}
+			else if (screenFx.shakeTimer >= slice && screenFx.shakeCounter)
 			{
 				screenFx.shakeTimer = 0;
 				f32 x = screenFx.shakeForce.x * (f32)screenFx.shakeCounter / (f32)screenFx.shakeCount;
@@ -1052,10 +1318,14 @@ void Game::updateScreenFx()
 				cameraState.positionOffset.y = randomFloat(-y, y);
 				screenFx.shakeCounter--;
 			}
+		}
 	}
 
 	if (screenFx.doingFade)
 	{
+		if (screenFx.fadeDuration <= 0.0f)
+			screenFx.fadeDuration = 0.0001f;
+
 		screenFx.fadeTimer += deltaTime * screenFx.fadeTimerDir * 1.0f / screenFx.fadeDuration;
 
 		if (screenFx.fadeTimer >= 1 && screenFx.fadeTimerDir > 0)
@@ -1178,6 +1448,7 @@ void Game::deleteNonPersistentUnits()
 		bool isPlayer = (*iter)->unitResource && (*iter)->unitResource->unitType == UnitType::Player;
 		if (!isPlayer && !(*iter)->persistentOnChangeMap)
 		{
+			CALL_LUA_FUNC2((*iter)->scriptClass, "onDelete");
 			delete *iter;
 			iter = units.erase(iter);
 		}
@@ -1190,24 +1461,60 @@ void Game::deleteNonPersistentUnits()
 
 bool Game::changeMapByIndex(i32 index)
 {
-	deleteNonPersistentUnits();
-	projectilePool.clear();
-	projectilePool.resize(maxProjectileCount);
-	projectiles.clear();
-
 	if (index == -1)
-	{
-		currentMapIndex++;
-	}
+		index = (i32)currentMapIndex + 1;
 
-	if (index >= maps.size())
+	if (index < 0 || (size_t)index >= maps.size())
 	{
 		LOG_ERROR("Map index out of range {}", index);
 		return false;
 	}
 
-	currentMapIndex = index;
-	map = resourceLoader->loadTilemap(maps[currentMapIndex].second);
+	if (updatingUnits)
+	{
+		pendingMapChange = true;
+		pendingMapIndex = index;
+		return true;
+	}
+
+	auto newMap = resourceLoader->loadTilemap(maps[(size_t)index].second);
+
+	if (!newMap)
+	{
+		LOG_ERROR("Failed to load map '{}'", maps[(size_t)index].second);
+		return false;
+	}
+
+	for (auto iter = newUnits.begin(); iter != newUnits.end();)
+	{
+		Unit* unit = *iter;
+		bool isPlayer = unit == playerState[0].unit || unit == playerState[1].unit;
+
+		if (!isPlayer && !unit->persistentOnChangeMap)
+		{
+			CALL_LUA_FUNC2(unit->scriptClass, "onDelete");
+			delete unit;
+			iter = newUnits.erase(iter);
+		}
+		else
+		{
+			++iter;
+		}
+	}
+
+	deleteNonPersistentUnits();
+
+	projectilePool.clear();
+	projectilePool.resize(maxProjectileCount);
+	projectiles.clear();
+	freeProjectiles.clear();
+	freeProjectiles.reserve(maxProjectileCount);
+
+	for (auto& proj : projectilePool)
+		freeProjectiles.push_back(&proj);
+
+	currentMapIndex = (u32)index;
+	map = newMap;
 	int layerIndex = 0;
 
 	for (auto& layer : map->layers)
@@ -1218,7 +1525,11 @@ bool Game::changeMapByIndex(i32 index)
 		layerTiles->tilemapLayerResource = &layer;
 		layerTiles->layerIndex = layerIndex;
 		layerTiles->root = new Sprite();
-		layerTiles->speed = atof(layer.properties["speed"].c_str());
+		auto speedIter = layer.properties.find("speed");
+
+		if (speedIter != layer.properties.end())
+			layerTiles->speed = atof(speedIter->second.c_str());
+
 		newUnits.push_back(layerTiles);
 
 		for (auto& obj : layer.objects)
@@ -1243,7 +1554,15 @@ bool Game::changeMapByIndex(i32 index)
 
 				if (unitClass == "")
 				{
-					auto unitPath = obj.properties["unit"];
+					auto unitIter = obj.properties.find("unit");
+
+					if (unitIter == obj.properties.end())
+					{
+						LOG_WARN("Map object '{}' has no unit property", obj.name);
+						break;
+					}
+
+					auto unitPath = unitIter->second;
 					//TODO: use fs lexical
 					replaceAll(unitPath, "\\/", "/");
 					replaceAll(unitPath, "\"", "");
@@ -1265,7 +1584,9 @@ bool Game::changeMapByIndex(i32 index)
 	}
 
 	LOG_INFO("Packing atlas images...");
-	graphics->atlas->pack();
+
+	if (!graphics->atlas->pack())
+		LOG_ERROR("Atlas packing reported errors after loading map");
 
 	LOG_INFO("Computing sprite params after packing...");
 
@@ -1334,6 +1655,12 @@ Unit* Game::createUnit(UnitResource* unitResource)
 		}
 	}
 
+	if (!unit)
+	{
+		LOG_ERROR("Unknown unit className '{}' for resource '{}'", unitResource->className, unitResource->path);
+		return nullptr;
+	}
+
 	unit->initializeFrom(unitResource);
 	newUnits.push_back(unit);
 
@@ -1345,6 +1672,13 @@ Weapon* Game::createWeapon(const std::string& weaponResPath, struct Unit* unit, 
 	Weapon* weapon = new Weapon();
 	auto weaponRes = resourceLoader->loadWeapon(weaponResPath);
 
+	if (!weaponRes)
+	{
+		LOG_ERROR("Cannot create weapon '{}'", weaponResPath);
+		delete weapon;
+		return nullptr;
+	}
+
 	weapon->parentUnit = unit;
 	weapon->attachTo = sprite;
 	weapon->initializeFrom(weaponRes);
@@ -1354,33 +1688,33 @@ Weapon* Game::createWeapon(const std::string& weaponResPath, struct Unit* unit, 
 
 Projectile* Game::newProjectile()
 {
-	for (u32 i = 0; i < maxProjectileCount; i++)
-	{
-		if (!projectilePool[i].used)
-		{
-			Projectile* proj = &projectilePool[i];
+	if (freeProjectiles.empty())
+		return nullptr;
 
-			proj->used = true;
-			projectiles.push_back(proj);
-
-			return proj;
-		}
-	}
-
-	return nullptr;
+	Projectile* proj = freeProjectiles.back();
+	freeProjectiles.pop_back();
+	proj->used = true;
+	projectiles.push_back(proj);
+	return proj;
 }
 
 std::vector<Projectile*>::iterator Game::releaseProjectile(Projectile* proj)
 {
+	if (!proj)
+		return projectiles.end();
+
+	bool wasUsed = proj->used;
 	proj->used = false;
+
+	if (wasUsed)
+		freeProjectiles.push_back(proj);
 
 	auto iter = std::find(projectiles.begin(), projectiles.end(), proj);
 
 	if (iter != projectiles.end())
 	{
 		CALL_LUA_FUNC2((*iter)->scriptClass, "onDelete");
-		auto newIter = projectiles.erase(iter);
-		return newIter;
+		return projectiles.erase(iter);
 	}
 
 	return projectiles.end();

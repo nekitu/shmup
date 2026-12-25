@@ -277,17 +277,41 @@ void Input::initialize()
 	searchControllers();
 }
 
-void Input::searchControllers()
+void Input::shutdown()
 {
-	LOG_INFO("Searching game controllers in {} joysticks...", SDL_NumJoysticks());
+	for (auto& ctrl : gamepads)
+	{
+		if (ctrl)
+			SDL_GameControllerClose(ctrl);
+	}
 
 	gamepads.clear();
+}
 
-	for (int i = 0; i < SDL_NumJoysticks(); i++)
+Input::~Input()
+{
+	shutdown();
+}
+
+void Input::searchControllers()
+{
+	int joystickCount = SDL_NumJoysticks();
+	LOG_INFO("Searching game controllers in {} joysticks...", joystickCount);
+
+	shutdown();
+
+	for (int i = 0; i < joystickCount; i++)
 	{
 		if (SDL_IsGameController(i))
 		{
 			auto ctrl = SDL_GameControllerOpen(i);
+
+			if (!ctrl)
+			{
+				LOG_WARN("Cannot open game controller {}: {}", i, SDL_GetError());
+				continue;
+			}
+
 			gamepads.push_back(ctrl);
 			LOG_INFO("Controller {} {} connected", i, SDL_GameControllerName(ctrl));
 		}
@@ -352,6 +376,12 @@ void Input::loadMappings(const std::string& path)
 			else
 			{
 				mappedCtrl.controlName = str;
+			}
+
+			if (controls.find(mappedCtrl.controlName) == controls.end())
+			{
+				LOG_WARN("Input mapping '{}': unknown control '{}', skipping", name, mappedCtrl.controlName);
+				continue;
 			}
 
 			LOG_INFO("Mapping: {} index {}", mappedCtrl.controlName, mappedCtrl.deviceIndex);
@@ -423,6 +453,8 @@ void Input::update()
 			action.second.pressed = false;
 			action.second.downNow = false;
 		}
+
+		dirtyActions = false;
 	}
 
 	SDL_PumpEvents();
@@ -462,6 +494,16 @@ void Input::update()
 			{
 				if (Game::instance->pauseOnAppDeactivate)
 					Game::instance->pauseGame = true;
+
+				for (auto& action : actions)
+				{
+					action.second.down = false;
+					action.second.downNow = false;
+					action.second.pressed = false;
+					action.second.value = 0;
+				}
+
+				dirtyActions = false;
 				break;
 			}
 			case SDL_WINDOWEVENT_CLOSE:
@@ -486,7 +528,7 @@ void Input::update()
 				break;
 			}
 
-			auto deviceIndex = 0;
+
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -495,8 +537,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
-							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::Keyboard
+						if (controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::Keyboard
 							&& ev.key.keysym.sym == controls[ctrlMapping.controlName].code)
 						{
 							if (!iterAction->second.down)
@@ -517,7 +558,7 @@ void Input::update()
 
 		case SDL_KEYUP:
 		{
-			auto deviceIndex = 0;
+
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -526,8 +567,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
-							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::Keyboard
+						if (controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::Keyboard
 							&& ev.key.keysym.sym == controls[ctrlMapping.controlName].code)
 						{
 							if (iterAction->second.down)
@@ -548,7 +588,7 @@ void Input::update()
 
 		case SDL_MOUSEBUTTONDOWN:
 		{
-			auto deviceIndex = 0;
+
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -557,8 +597,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
-							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::MouseButton
+						if (controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::MouseButton
 							&& ev.button.button == controls[ctrlMapping.controlName].code)
 						{
 							if (!iterAction->second.down)
@@ -578,7 +617,7 @@ void Input::update()
 
 		case SDL_MOUSEBUTTONUP:
 		{
-			auto deviceIndex = 0;
+
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -587,8 +626,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
-							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::MouseButton
+						if (controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::MouseButton
 							&& ev.button.button == controls[ctrlMapping.controlName].code)
 						{
 							if (iterAction->second.down)
@@ -606,18 +644,69 @@ void Input::update()
 			break;
 		}
 
+		case SDL_MOUSEWHEEL:
+		{
+			f32 wheelDelta = (f32)ev.wheel.y;
+
+			for (auto& mapping : mappings)
+			{
+				for (auto& ctrlMapping : mapping.second.controls)
+				{
+					auto iterAction = actions.find(mapping.first);
+
+					if (iterAction != actions.end()
+						&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::MouseWheel)
+					{
+						iterAction->second.value = wheelDelta;
+
+						if (wheelDelta != 0.0f)
+						{
+							if (!iterAction->second.down)
+							{
+								iterAction->second.downNow = true;
+								dirtyActions = true;
+							}
+
+							iterAction->second.down = true;
+						}
+						else
+						{
+							iterAction->second.down = false;
+						}
+					}
+				}
+			}
+
+			break;
+		}
+
 		case SDL_MOUSEMOTION:
 		{
 			windowMousePosition = { (f32)ev.motion.x, (f32)ev.motion.y };
-			f32 scale = Game::instance->graphics->videoWidth / Game::instance->graphics->blittedRect.width;
-			mousePosition.x = (windowMousePosition.x - Game::instance->graphics->blittedRect.x) * scale;
-			mousePosition.y = (windowMousePosition.y - Game::instance->graphics->blittedRect.y) * scale;
+			auto gfx = Game::instance->graphics;
+
+			if (gfx && gfx->blittedRect.width > 0.0f && gfx->blittedRect.height > 0.0f)
+			{
+				f32 scaleX = gfx->videoWidth / gfx->blittedRect.width;
+				f32 scaleY = gfx->videoHeight / gfx->blittedRect.height;
+				mousePosition.x = (windowMousePosition.x - gfx->blittedRect.x) * scaleX;
+				mousePosition.y = (windowMousePosition.y - gfx->blittedRect.y) * scaleY;
+			}
+			else
+			{
+				mousePosition = windowMousePosition;
+			}
+
 			break;
 		}
 
 		case SDL_CONTROLLERAXISMOTION:
 		{
 			auto deviceIndex = getGamepadIndex(ev.caxis.which);
+
+			if (deviceIndex < 0)
+				break;
+
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -626,7 +715,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
+						if ((i32)ctrlMapping.deviceIndex == deviceIndex
 							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::GamepadAxis
 							&& ev.caxis.axis == controls[ctrlMapping.controlName].code)
 						{
@@ -640,7 +729,10 @@ void Input::update()
 		}
 		case SDL_CONTROLLERBUTTONDOWN:
 		{
-			auto deviceIndex = getGamepadIndex(ev.caxis.which);
+			auto deviceIndex = getGamepadIndex(ev.cbutton.which);
+
+			if (deviceIndex < 0)
+				break;
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -649,7 +741,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
+						if ((i32)ctrlMapping.deviceIndex == deviceIndex
 							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::GamepadButton
 							&& ev.cbutton.button == controls[ctrlMapping.controlName].code)
 						{
@@ -671,7 +763,10 @@ void Input::update()
 
 		case SDL_CONTROLLERBUTTONUP:
 		{
-			auto deviceIndex = getGamepadIndex(ev.caxis.which);
+			auto deviceIndex = getGamepadIndex(ev.cbutton.which);
+
+			if (deviceIndex < 0)
+				break;
 			for (auto& mapping : mappings)
 			{
 				for (auto& ctrlMapping : mapping.second.controls)
@@ -680,7 +775,7 @@ void Input::update()
 
 					if (iterAction != actions.end())
 					{
-						if (ctrlMapping.deviceIndex == deviceIndex
+						if ((i32)ctrlMapping.deviceIndex == deviceIndex
 							&& controls[ctrlMapping.controlName].deviceType == InputControl::DeviceType::GamepadButton
 							&& ev.cbutton.button == controls[ctrlMapping.controlName].code)
 						{
@@ -714,21 +809,19 @@ void Input::update()
 	}
 }
 
-u32 Input::getGamepadIndex(SDL_JoystickID id)
+i32 Input::getGamepadIndex(SDL_JoystickID id)
 {
-	u32 idx = 0;
+	i32 idx = 0;
 
 	for (auto& ctrl : gamepads)
 	{
-		if (ctrl == SDL_GameControllerFromInstanceID(id))
-		{
+		if (ctrl && ctrl == SDL_GameControllerFromInstanceID(id))
 			return idx;
-		}
 
 		++idx;
 	}
 
-	return 0;
+	return -1;
 }
 
 void Input::registerKey(u32 key, const std::string& name)

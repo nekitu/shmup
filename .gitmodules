@@ -28,3 +28,6 @@
 [submodule "libs/binpack"]
 	path = libs/binpack
 	url = https://github.com/nekitu/binpack.git
+[submodule "libs/horus_ui"]
+	path = libs/horus_ui
+	url = https://github.com/7thFACTOR/horus_ui

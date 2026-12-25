@@ -93,8 +93,23 @@ void Sprite::initializeFrom(SpriteInstanceResource* res)
 	animationDirection = 1;
 	animationIsActive = true;
 
+	if (!spriteResource)
+	{
+		LOG_ERROR("Sprite '{}' has no sprite resource", name);
+		visible = false;
+		return;
+	}
+
 	if (res->spriteResource->paletteInfo.isPaletted)
+	{
 		paletteSlot = Game::instance->graphics->allocPaletteSlot();
+
+		if (paletteSlot == ~0u)
+		{
+			LOG_WARN("Sprite '{}': no free palette slots", name);
+			paletteSlot = 0;
+		}
+	}
 
 	std::string animName = res->animationName;
 
@@ -141,15 +156,14 @@ Vec2 Sprite::getPivotOffset() const
 
 void Sprite::updateWorldTransform(const Mat2x3& parentWorld)
 {
-	Mat2x3 local = Mat2x3::trs(position, rotation, scale);
+	Vec2 parentScale = parent ? parent->worldScale : Vec2(1.0f, 1.0f);
+	f32 parentRotation = parent ? parent->worldRotation : 0.0f;
 
-	worldMatrix = parentWorld * local;
+	worldPosition = parentWorld.transform(position);
+	worldRotation = parentRotation + rotation;
+	worldScale = parentScale * scale;
+	worldMatrix = Mat2x3::makeFromPRS(worldPosition, worldRotation, worldScale);
 	inverseWorldMatrix = worldMatrix.inverse();
-	worldPosition = worldMatrix.transform(Vec2());
-	worldRotation = rad2deg(atan2f(worldMatrix.m10, worldMatrix.m00));
-	worldScale = Vec2(
-		sqrtf(worldMatrix.m00 * worldMatrix.m00 + worldMatrix.m10 * worldMatrix.m10),
-		sqrtf(worldMatrix.m01 * worldMatrix.m01 + worldMatrix.m11 * worldMatrix.m11));
 
 	if (spriteResource)
 	{
@@ -273,7 +287,7 @@ Vec2 Sprite::worldToLocal(const Vec2& worldPoint) const
 
 bool Sprite::isOpaqueAtWorld(const Vec2& worldPoint) const
 {
-	if (!spriteResource || !spriteResource->image)
+	if (!spriteResource || !spriteResource->image || !spriteResource->image->valid)
 		return false;
 
 	if (!spriteResource->frameWidth || !spriteResource->frameHeight)
@@ -437,7 +451,7 @@ void Sprite::renderShadow(Graphics* gfx)
 {
 	if (!visible) return;
 	if (!shadow) return;
-	if (!spriteResource) return;
+	if (!spriteResource || !spriteResource->image || !spriteResource->image->valid) return;
 
 	gfx->atlasTextureIndex = spriteResource->image->atlasTexture->textureIndex;
 	gfx->color = 0x00FFFFFF;
@@ -455,7 +469,7 @@ void Sprite::renderShadow(Graphics* gfx)
 void Sprite::render(Graphics* gfx)
 {
 	if (!visible) return;
-	if (!spriteResource) return;
+	if (!spriteResource || !spriteResource->image || !spriteResource->image->valid) return;
 
 	gfx->color = color.getRgba();
 	gfx->colorMode = (u32)colorMode;
@@ -497,12 +511,14 @@ void Sprite::setFrameAnimation(const std::string& name)
 	if (spriteResource && spriteResource->frameAnimations.size())
 	{
 		currentFrameAnimationName = name;
-		frameAnimation = spriteResource->frameAnimations[name];
+		auto animIter = spriteResource->frameAnimations.find(name);
+		frameAnimation = animIter != spriteResource->frameAnimations.end() ? animIter->second : nullptr;
 
 		if (!frameAnimation)
 		{
 			currentFrameAnimationName = "default";
-			frameAnimation = spriteResource->frameAnimations[currentFrameAnimationName];
+			auto iter = spriteResource->frameAnimations.find(currentFrameAnimationName);
+			frameAnimation = iter != spriteResource->frameAnimations.end() ? iter->second : nullptr;
 		}
 
 		play();

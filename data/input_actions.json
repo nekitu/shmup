@@ -21,5 +21,6 @@
   "player2_fire3": {  },
   "reloadScripts": {  },
   "reloadSprites": {  },
-  "reloadAnimations": {  }
+  "reloadAnimations": {  },
+  "toggleEditor": {  }
 }

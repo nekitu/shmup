@@ -16,11 +16,17 @@ namespace engine
 				{\
 					func.call(scriptClass->classInstance, ##__VA_ARGS__);\
 				}\
-				catch (LuaIntf::LuaException* e)\
+				catch (const LuaIntf::LuaException& e)\
 				{\
-					std::string str = e->what();\
+					std::string str = e.what();\
 					replaceAll(str, "\r", " ");\
-					LOG_ERROR("Lua Error in {}: {}", scriptClass->script->path, str);\
+					LOG_ERROR("Lua Error in {}: {}", scriptClass->script ? scriptClass->script->path : "", str);\
+				}\
+				catch (const LuaIntf::LuaException* e)\
+				{\
+					std::string str = e ? e->what() : "";\
+					replaceAll(str, "\r", " ");\
+					LOG_ERROR("Lua Error in {}: {}", scriptClass->script ? scriptClass->script->path : "", str);\
 				}\
 			}\
 		}
@@ -102,6 +108,7 @@ bool ScriptClassInstance<T>::createInstance()
 		std::string str = lua_tostring(getLuaState(), -1);
 		replaceAll(str, "\r", " ");
 		LOG_ERROR("createClassInstance: Lua error: {}", str);
+		lua_pop(getLuaState(), 1);
 		return false;
 	}
 
@@ -112,6 +119,7 @@ bool ScriptClassInstance<T>::createInstance()
 		std::string str = lua_tostring(getLuaState(), -1);
 		replaceAll(str, "\r", " ");
 		LOG_ERROR("createClassInstance: Lua error: {}", str);
+		lua_pop(getLuaState(), 1);
 		return false;
 	}
 
@@ -123,11 +131,13 @@ bool ScriptClassInstance<T>::createInstance()
 		{
 			classInstance = cfunc.call<LuaIntf::LuaRef>(object);
 		}
-		catch (LuaIntf::LuaException e)
+		catch (const LuaIntf::LuaException& e)
 		{
 			std::string str = e.what();
 			replaceAll(str, "\r", " ");
 			LOG_ERROR("Lua Error in {}: {}", script->path, str);
+			classInstance = LuaIntf::LuaRef();
+			return false;
 		}
 	}
 	else
